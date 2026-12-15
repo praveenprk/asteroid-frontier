@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {extractAmount,nativeKernel} from '../src/simulation/core-kernel.mjs';
+test('reference kernel bounds extraction',()=>{assert.equal(extractAmount(100,25,80),25);assert.equal(extractAmount(100,80,10),10);assert.equal(extractAmount(-1,80,10),0);assert.throws(()=>extractAmount(2.5,80,10));assert.throws(()=>extractAmount(2147483648,80,10))});
+test('ABI mismatch fails closed',()=>{assert.throws(()=>nativeKernel({_frontier_abi_version:()=>2}));const k=nativeKernel({_frontier_abi_version:()=>1,_frontier_extract:extractAmount});assert.equal(k.extractAmount(9,8,7),7)});
