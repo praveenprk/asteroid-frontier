@@ -19,3 +19,29 @@ jobs:
           node --input-type=module -e 'import fs from "node:fs"; const html=fs.readFileSync("index.html","utf8"); const match=html.match(/<script type="module">([\s\S]*?)<\/script>/); if(!match) throw Error("Missing module"); fs.writeFileSync("/tmp/frontier-check.mjs",match[1]);'
           node --check /tmp/frontier-check.mjs
           node --check src/platform/indexeddb-save.mjs
+
+  native-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S native -B /tmp/frontier-native -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build /tmp/frontier-native
+      - run: ctest --test-dir /tmp/frontier-native --output-on-failure
+  wasm-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Emscripten
+        run: |
+          git clone --depth 1 --branch 3.1.74 https://github.com/emscripten-core/emsdk.git /tmp/emsdk
+          /tmp/emsdk/emsdk install 3.1.74
+          /tmp/emsdk/emsdk activate 3.1.74
+      - name: Build and compare WASM kernel
+        run: |
+          source /tmp/emsdk/emsdk_env.sh
+          emcmake cmake -S native -B /tmp/frontier-wasm -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/frontier-wasm
+          node native/tests/wasm-parity.mjs /tmp/frontier-wasm/frontier_core.mjs
