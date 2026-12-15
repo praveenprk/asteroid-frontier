@@ -1,3 +1,4 @@
+import {facilityPosition} from './facility-layout.mjs';
 // Prototype recipes in abstract mass units, not validated metallurgy.
 export const RECIPES=Object.freeze({
  refine:Object.freeze({seconds:12,ore:20,metal:0,credits:0,output:'metal',amount:12,waste:8}),
@@ -57,10 +58,10 @@ export function runFacilities(s,p,dt){
  for(const f of s.facilities){
   if(!f.job)continue;
   f.job.remaining-=dt;
-  if(f.job.remaining<=0){const r=RECIPES[f.kind];s[r.output]+=r.amount;s.waste+=r.waste;s.completed++;f.job=null;finished++;}
+  if(f.job.remaining<=0){const r=RECIPES[f.kind];if(s.logistics){const distance=Math.hypot(...Object.values(facilityPosition(f.id)));const duration=Math.max(1,distance/100);f.shipment={kind:f.kind,remaining:duration,duration};}else{s[r.output]+=r.amount;s.waste+=r.waste;}s.completed++;f.job=null;finished++;}
  }
  for(const f of s.facilities){
-  if(f.construction||f.job||(!s.orders[f.kind]&&!s.repeat[f.kind]))continue;
+  if(f.construction||f.shipment||f.job||(!s.orders[f.kind]&&!s.repeat[f.kind]))continue;
   const r=RECIPES[f.kind];
   if(s.ore<r.ore||s.metal<r.metal||p.credits<r.credits)continue;
   s.ore-=r.ore;s.metal-=r.metal;p.credits-=r.credits;
@@ -99,3 +100,7 @@ export function advanceConstruction(s,dt){
  }
  return completed;
 }
+
+export function enableLogistics(s){s.logistics=true;return s}
+export function validLogistics(s){return (s.logistics===undefined||s.logistics===true)&&s.facilities.every(f=>f.shipment===undefined||(s.logistics===true&&!f.job&&!f.construction&&f.shipment?.kind===f.kind&&Number.isFinite(f.shipment.duration)&&f.shipment.duration>0&&Number.isFinite(f.shipment.remaining)&&f.shipment.remaining>0&&f.shipment.remaining<=f.shipment.duration))}
+export function advanceShipments(s,dt){if(!Number.isFinite(dt)||dt<=0)return 0;let n=0;for(const f of s.facilities){if(!f.shipment)continue;f.shipment.remaining-=dt;if(f.shipment.remaining>0)continue;const r=RECIPES[f.shipment.kind];s[r.output]+=r.amount;s.waste+=r.waste;delete f.shipment;n++}return n}
