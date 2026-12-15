@@ -1,0 +1,48 @@
+// Browser-only adapter. The simulation never needs to know about IndexedDB.
+const DB_NAME = 'asteroid-frontier';
+const STORE = 'checkpoints';
+
+export function openSaveStore() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error('Save database blocked by another tab'));
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+  });
+}
+
+export function readCheckpoint(db, key = 'current') {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const request = tx.objectStore(STORE).get(key);
+    tx.oncomplete = () => resolve(request.result ?? null);
+    tx.onabort = () => reject(tx.error ?? new Error('Read aborted'));
+  });
+}
+
+// Compare revision inside a write transaction; stale tabs cannot overwrite progress.
+export function writeCheckpoint(db, snapshot, expectedRevision) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const request = store.get('current');
+    let conflict = false;
+    tx.onabort = () => reject(conflict ? new Error('Save conflict: another tab changed this world') : tx.error ?? new Error('Save aborted'));
+    tx.oncomplete = () => resolve(expectedRevision + 1);
+    request.onsuccess = () => {
+      const current = request.result;
+      if ((current?.revision ?? 0) !== expectedRevision) {
+        conflict = true;
+        tx.abort();
+        return;
+      }
+      if (current) store.put(current, 'previous');
+      store.put({revision: expectedRevision + 1, snapshot}, 'current');
+    };
+  });
+}
