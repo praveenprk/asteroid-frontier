@@ -16,6 +16,7 @@ export function dispatchShip(s,id,sector){
  const ship=s.ships.find(x=>x.id===id);if(!ship||ship.state!=='idle'||!Object.hasOwn(SECTORS,sector)||s.deposits[sector]<=0)return false;
  ship.sector=sector;ship.state='outbound';ship.remaining=SECTORS[sector].travel;return true;
 }
+export function setRepeatRoute(s,id,sector){const ship=s.ships.find(x=>x.id===id);if(!ship||(sector!==null&&!Object.hasOwn(SECTORS,sector)))return false;ship.repeatSector=sector;return true}
 export function recallShip(s,id){
  const ship=s.ships.find(x=>x.id===id);if(!ship||ship.state!=='mining')return false;
  ship.state='return';ship.remaining=SECTORS[ship.sector].travel;return true;
@@ -24,7 +25,7 @@ export function advanceExpeditions(s,i,dt,event=()=>{}){
  if(!Number.isFinite(dt)||dt<=0)return;
  if(s.job){s.job.remaining-=dt;if(s.job.remaining<=0){const ship={id:s.nextId++,engine:s.job.engine,state:'idle',sector:null,remaining:0,cargo:0,work:0,trips:0};s.ships.push(ship);s.job=null;event(ship,'Mothership commissioned')}}
  for(const ship of s.ships){
-  if(ship.state==='idle')continue;
+  if(ship.state==='idle'){if(ship.repeatSector&&dispatchShip(s,ship.id,ship.repeatSector))event(ship,'Automatic departure for '+SECTORS[ship.repeatSector].name);continue;}
   if(ship.state==='mining'){
    ship.work+=dt*(4+ship.engine*2);
    const n=Math.min(Math.floor(ship.work),240-ship.cargo,s.deposits[ship.sector]);
@@ -42,5 +43,5 @@ export function validExpeditions(s){
  return !!s&&int(s.nextId)&&s.nextId>=1&&Array.isArray(s.ships)&&s.ships.length<=12&&new Set(s.ships.map(x=>x?.id)).size===s.ships.length&&
  Object.keys(SECTORS).every(k=>int(s.deposits?.[k])&&s.deposits[k]<=SECTORS[k].stock)&&
  (s.job===null||(s.ships.length<12&&s.job&&engine(s.job.engine)&&Number.isFinite(s.job.remaining)&&s.job.remaining>0&&s.job.remaining<=60))&&
- s.ships.every(x=>x&&int(x.id)&&x.id>0&&x.id<s.nextId&&engine(x.engine)&&int(x.cargo)&&x.cargo<=240&&int(x.trips)&&Number.isFinite(x.work)&&x.work>=0&&x.work<1&&['idle','outbound','mining','return'].includes(x.state)&&(x.sector===null?x.state==='idle':Object.hasOwn(SECTORS,x.sector))&&Number.isFinite(x.remaining)&&(['outbound','return'].includes(x.state)?x.remaining>0&&x.remaining<=SECTORS[x.sector].travel:x.remaining===0)&&(x.state!=='idle'||x.cargo===0));
+ s.ships.every(x=>x&&int(x.id)&&x.id>0&&x.id<s.nextId&&engine(x.engine)&&(x.repeatSector===undefined||x.repeatSector===null||Object.hasOwn(SECTORS,x.repeatSector))&&int(x.cargo)&&x.cargo<=240&&int(x.trips)&&Number.isFinite(x.work)&&x.work>=0&&x.work<1&&['idle','outbound','mining','return'].includes(x.state)&&(x.sector===null?x.state==='idle':Object.hasOwn(SECTORS,x.sector))&&Number.isFinite(x.remaining)&&(['outbound','return'].includes(x.state)?x.remaining>0&&x.remaining<=SECTORS[x.sector].travel:x.remaining===0)&&(x.state!=='idle'||x.cargo===0));
 }
