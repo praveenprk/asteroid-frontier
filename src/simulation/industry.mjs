@@ -51,14 +51,14 @@ export function addOrders(s,kind,count){
  if(!Object.hasOwn(RECIPES,kind)||!Number.isSafeInteger(count)||count<1||s.orders[kind]+count>10000)return false;
  s.orders[kind]+=count;return true;
 }
-export function runFacilities(s,p,dt){
+export function runFacilities(s,p,dt,onComplete=()=>{}){
  if(!Number.isFinite(dt)||dt<=0)return 0;
  let finished=0;
  // Complete existing work first, then dispatch; no job consumes the same tick twice.
  for(const f of s.facilities){
   if(!f.job)continue;
   f.job.remaining-=dt;
-  if(f.job.remaining<=0){const r=RECIPES[f.kind];if(s.logistics){const distance=Math.hypot(...Object.values(facilityPosition(f.id)));const duration=Math.max(1,distance/100);f.shipment={kind:f.kind,remaining:duration,duration};}else{s[r.output]+=r.amount;s.waste+=r.waste;}s.completed++;f.job=null;finished++;}
+  if(f.job.remaining<=0){const r=RECIPES[f.kind];if(s.logistics){const distance=Math.hypot(...Object.values(facilityPosition(f.id)));const duration=Math.max(1,distance/100);f.shipment={kind:f.kind,remaining:duration,duration};}else{s[r.output]+=r.amount;s.waste+=r.waste;}s.completed++;f.job=null;finished++;onComplete(f,r);}
  }
  for(const f of s.facilities){
   if(f.construction||f.shipment||f.job||(!s.orders[f.kind]&&!s.repeat[f.kind]))continue;
@@ -84,7 +84,7 @@ export function validConstruction(s){
  return s.facilities.every(f=>f.construction===undefined||(
  f.job===null&&f.construction&&['outbound','build','return'].includes(f.construction.phase)&&Number.isFinite(f.construction.remaining)&&f.construction.remaining>0&&f.construction.remaining<=(f.construction.phase==='build'?24:3)));
 }
-export function advanceConstruction(s,dt){
+export function advanceConstruction(s,dt,onComplete=()=>{}){
  if(!Number.isFinite(dt)||dt<=0)return 0;
  let completed=0;
  for(const f of s.facilities){
@@ -95,7 +95,7 @@ export function advanceConstruction(s,dt){
    if(c.remaining>0)break;
    if(c.phase==='outbound')f.construction={phase:'build',remaining:24};
    else if(c.phase==='build')f.construction={phase:'return',remaining:3};
-   else{delete f.construction;completed++;}
+   else{delete f.construction;completed++;onComplete(f);}
   }
  }
  return completed;
@@ -103,4 +103,4 @@ export function advanceConstruction(s,dt){
 
 export function enableLogistics(s){s.logistics=true;return s}
 export function validLogistics(s){return (s.logistics===undefined||s.logistics===true)&&s.facilities.every(f=>f.shipment===undefined||(s.logistics===true&&!f.job&&!f.construction&&f.shipment?.kind===f.kind&&Number.isFinite(f.shipment.duration)&&f.shipment.duration>0&&Number.isFinite(f.shipment.remaining)&&f.shipment.remaining>0&&f.shipment.remaining<=f.shipment.duration))}
-export function advanceShipments(s,dt){if(!Number.isFinite(dt)||dt<=0)return 0;let n=0;for(const f of s.facilities){if(!f.shipment)continue;f.shipment.remaining-=dt;if(f.shipment.remaining>0)continue;const r=RECIPES[f.shipment.kind];s[r.output]+=r.amount;s.waste+=r.waste;delete f.shipment;n++}return n}
+export function advanceShipments(s,dt,onComplete=()=>{}){if(!Number.isFinite(dt)||dt<=0)return 0;let n=0;for(const f of s.facilities){if(!f.shipment)continue;f.shipment.remaining-=dt;if(f.shipment.remaining>0)continue;const r=RECIPES[f.shipment.kind];s[r.output]+=r.amount;s.waste+=r.waste;delete f.shipment;n++;onComplete(f,r)}return n}

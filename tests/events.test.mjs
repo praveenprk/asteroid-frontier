@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {recordEvent,validEvents,EVENT_LIMIT} from '../src/simulation/events.mjs';
+test('bounded history survives serialization',()=>{const log=[];for(let i=0;i<300;i++)recordEvent(log,i,'production','Refinery 1','Batch complete');assert.equal(log.length,EVENT_LIMIT);assert.equal(log[0].time,50);assert.ok(validEvents(JSON.parse(JSON.stringify(log))));assert.equal(validEvents([{time:-1}]),false)});
