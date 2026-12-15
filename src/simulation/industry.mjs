@@ -60,7 +60,7 @@ export function runFacilities(s,p,dt){
   if(f.job.remaining<=0){const r=RECIPES[f.kind];s[r.output]+=r.amount;s.waste+=r.waste;s.completed++;f.job=null;finished++;}
  }
  for(const f of s.facilities){
-  if(f.job||(!s.orders[f.kind]&&!s.repeat[f.kind]))continue;
+  if(f.construction||f.job||(!s.orders[f.kind]&&!s.repeat[f.kind]))continue;
   const r=RECIPES[f.kind];
   if(s.ore<r.ore||s.metal<r.metal||p.credits<r.credits)continue;
   s.ore-=r.ore;s.metal-=r.metal;p.credits-=r.credits;
@@ -69,4 +69,33 @@ export function runFacilities(s,p,dt){
   f.job={kind:f.kind,remaining:r.seconds};
  }
  return finished;
+}
+
+// Construction consumes the existing facility purchase inputs up front.
+// A construction drone travels from Kepler, works on site, then returns.
+export function startConstruction(s,p,kind){
+ if(!addFacility(s,p,kind))return false;
+ const f=s.facilities.at(-1);
+ f.construction={phase:'outbound',remaining:3};
+ return true;
+}
+export function validConstruction(s){
+ return s.facilities.every(f=>f.construction===undefined||(
+ f.job===null&&f.construction&&['outbound','build','return'].includes(f.construction.phase)&&Number.isFinite(f.construction.remaining)&&f.construction.remaining>0&&f.construction.remaining<=(f.construction.phase==='build'?24:3)));
+}
+export function advanceConstruction(s,dt){
+ if(!Number.isFinite(dt)||dt<=0)return 0;
+ let completed=0;
+ for(const f of s.facilities){
+  if(!f.construction)continue;
+  let left=dt;
+  while(f.construction&&left>0){
+   const c=f.construction,step=Math.min(left,c.remaining);c.remaining-=step;left-=step;
+   if(c.remaining>0)break;
+   if(c.phase==='outbound')f.construction={phase:'build',remaining:24};
+   else if(c.phase==='build')f.construction={phase:'return',remaining:3};
+   else{delete f.construction;completed++;}
+  }
+ }
+ return completed;
 }
