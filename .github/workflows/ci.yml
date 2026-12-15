@@ -1,0 +1,21 @@
+name: Game checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  save-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/*.test.mjs
+      - name: Check inline module syntax
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const html=fs.readFileSync("index.html","utf8"); const match=html.match(/<script type="module">([\s\S]*?)<\/script>/); if(!match) throw Error("Missing module"); fs.writeFileSync("/tmp/frontier-check.mjs",match[1]);'
+          node --check /tmp/frontier-check.mjs
+          node --check src/platform/indexeddb-save.mjs
