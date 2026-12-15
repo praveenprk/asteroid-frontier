@@ -1,0 +1,7 @@
+{
+  "version": "0.3.18",
+  "title": "Release management and safe updates",
+  "saveSchema": 1,
+  "notes": "./updates.html",
+  "guide": "./guide.html"
+}
