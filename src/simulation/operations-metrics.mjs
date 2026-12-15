@@ -22,7 +22,8 @@ export function recordDrone(m,id,dt,before,after){
  else if(before.state==='OUTBOUND'||before.state==='RETURN')d.travel+=dt;
  else if(before.state==='RECHARGE')d.recharge+=dt;
  else d.waiting+=dt;
- if(before.state!=='IDLE'||after.state==='OUTBOUND')d.tripSeconds+=dt;
+ if(after.state==='OUTBOUND'&&before.state==='IDLE')d.tripSeconds=0;
+ if(['OUTBOUND','MINING','RETURN','UNLOAD'].includes(before.state))d.tripSeconds+=dt;
  if(after.cargo>before.cargo)d.extracted+=after.cargo-before.cargo;
  if(after.cargo<before.cargo)d.delivered+=before.cargo-after.cargo;
  if(before.state==='UNLOAD'&&after.state==='RECHARGE'){d.trips++;d.lastTrip=d.tripSeconds;d.tripSeconds=0;}
