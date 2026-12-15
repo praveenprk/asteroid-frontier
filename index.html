@@ -26,7 +26,7 @@ function line(x,y,X,Y,c,w=1){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveT
  const sources=[];
  if(!playing||document.hidden){machineAudio.update(sources);return;}
  if(beam)sources.push({id:'player-laser',kind:'laser',level:.085,pitch:120});
- if(!docked&&(keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright))sources.push({id:'engine',kind:'motor',level:keys.shift?.12:.065,pitch:keys.shift?45:0});
+ if(!docked&&(keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright))sources.push({id:'engine',kind:'motor',level:keys.shift ? .12 : .065,pitch:keys.shift?45:0});
  fleet.forEach((d,i)=>{const distance=Math.hypot(d.x-p.x,d.y-p.y),level=1/(1+distance/180)**2,pan=(d.x-p.x)/350;if(d.state==='MINING')sources.push({id:'laser'+i,kind:'laser',level:.065*level,pitch:i%5*25,pan});else if(['OUTBOUND','RETURN','RECHARGE','UNLOAD'].includes(d.state))sources.push({id:'motor'+i,kind:'motor',level:.045*level,pitch:25+i%5*7,pan})});
  const stationLevel=1/(1+Math.hypot(p.x,p.y)/100)**2;
  sources.push({id:'station',kind:'motor',level:.035*stationLevel,pitch:-22});
