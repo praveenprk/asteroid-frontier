@@ -1,3 +1,4 @@
+import {extractAmount} from './core-kernel.mjs';
 // NASA-inspired locations, fictional deposits, transit times and mining rates.
 export const SECTORS=Object.freeze({
  bennu:{name:'Bennu vicinity',note:'Carbon-rich near-Earth asteroid',source:'https://science.nasa.gov/solar-system/asteroids/101955-bennu/facts/',travel:12,stock:6000},
@@ -28,7 +29,7 @@ export function advanceExpeditions(s,i,dt,event=()=>{}){
   if(ship.state==='idle'){if(ship.repeatSector&&dispatchShip(s,ship.id,ship.repeatSector))event(ship,'Automatic departure for '+SECTORS[ship.repeatSector].name);continue;}
   if(ship.state==='mining'){
    ship.work+=dt*(4+ship.engine*2);
-   const n=Math.min(Math.floor(ship.work),240-ship.cargo,s.deposits[ship.sector]);
+   const n=extractAmount(Math.floor(ship.work),s.deposits[ship.sector],240-ship.cargo);
    ship.work-=n;ship.cargo+=n;s.deposits[ship.sector]-=n;
    if(ship.cargo===240||!s.deposits[ship.sector]){ship.work=0;recallShip(s,ship.id);event(ship,'Returning with '+ship.cargo+' ore')}
    continue;
