@@ -24,3 +24,49 @@ export function advanceIndustry(s,dt){
  if(s.job.remaining>0)return false;
  const r=RECIPES[s.job.kind];s[r.output]+=r.amount;s.waste+=r.waste;s.completed++;s.job=null;return true;
 }
+
+// Separate facility slots; the original job field is retained for legacy checkpoints.
+export function upgradeIndustry(s){
+ if(s.facilities!==undefined)return s;
+ s.facilities=[{id:1,kind:'refine',job:null},{id:2,kind:'fabricate',job:null}];
+ if(s.job){s.facilities.find(f=>f.kind===s.job.kind).job=s.job;s.job=null;}
+ s.orders={refine:0,fabricate:0};s.repeat={refine:false,fabricate:false};s.autoDeploy=false;
+ return s;
+}
+export function validAutomation(s){
+ if(s.facilities===undefined)return true;
+ const int=v=>Number.isSafeInteger(v)&&v>=0;
+ return s.job===null&&Array.isArray(s.facilities)&&s.facilities.length>=2&&s.facilities.length<=32&&
+ new Set(s.facilities.map(f=>f?.id)).size===s.facilities.length&&
+ s.facilities.every(f=>f&&int(f.id)&&Object.hasOwn(RECIPES,f.kind)&&(f.job===null||(f.job?.kind===f.kind&&Number.isFinite(f.job.remaining)&&f.job.remaining>0&&f.job.remaining<=RECIPES[f.kind].seconds)))&&
+ ['refine','fabricate'].every(k=>int(s.orders?.[k])&&s.orders[k]<=10000&&typeof s.repeat?.[k]==='boolean')&&typeof s.autoDeploy==='boolean';
+}
+export function addFacility(s,p,kind){
+ if(!Object.hasOwn(RECIPES,kind)||s.facilities.length>=32||s.metal<60||p.credits<500)return false;
+ s.metal-=60;p.credits-=500;
+ s.facilities.push({id:Math.max(...s.facilities.map(f=>f.id))+1,kind,job:null});return true;
+}
+export function addOrders(s,kind,count){
+ if(!Object.hasOwn(RECIPES,kind)||!Number.isSafeInteger(count)||count<1||s.orders[kind]+count>10000)return false;
+ s.orders[kind]+=count;return true;
+}
+export function runFacilities(s,p,dt){
+ if(!Number.isFinite(dt)||dt<=0)return 0;
+ let finished=0;
+ // Complete existing work first, then dispatch; no job consumes the same tick twice.
+ for(const f of s.facilities){
+  if(!f.job)continue;
+  f.job.remaining-=dt;
+  if(f.job.remaining<=0){const r=RECIPES[f.kind];s[r.output]+=r.amount;s.waste+=r.waste;s.completed++;f.job=null;finished++;}
+ }
+ for(const f of s.facilities){
+  if(f.job||(!s.orders[f.kind]&&!s.repeat[f.kind]))continue;
+  const r=RECIPES[f.kind];
+  if(s.ore<r.ore||s.metal<r.metal||p.credits<r.credits)continue;
+  s.ore-=r.ore;s.metal-=r.metal;p.credits-=r.credits;
+  if(f.kind==='fabricate')s.kitImports++;
+  if(s.orders[f.kind])s.orders[f.kind]--;
+  f.job={kind:f.kind,remaining:r.seconds};
+ }
+ return finished;
+}
