@@ -1,6 +1,6 @@
 {
-  "version": "0.3.20",
-  "title": "Solar System navigation",
+  "version": "0.3.21",
+  "title": "Flyable planetary sectors",
   "saveSchema": 1,
   "notes": "./updates.html",
   "guide": "./guide.html"
