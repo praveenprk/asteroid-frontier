@@ -1,6 +1,6 @@
 {
-  "version": "0.3.18",
-  "title": "Release management and safe updates",
+  "version": "0.3.19",
+  "title": "Primary mothership commissioning and mining recovery",
   "saveSchema": 1,
   "notes": "./updates.html",
   "guide": "./guide.html"
