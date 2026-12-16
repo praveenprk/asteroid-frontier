@@ -11,7 +11,7 @@ try{
  await page.waitForFunction(()=>!document.getElementById('start').disabled);
  await page.locator('#start').click();
  await page.locator('#intro').waitFor({state:'hidden'});
- await page.keyboard.press('x');await page.locator('#expeditionPanel').waitFor({state:'visible'});
+ await page.locator('#miningPolicy').selectOption('silicate');await page.waitForFunction(()=>document.getElementById('resourceScan').textContent.includes('Silicate'));await page.keyboard.press('x');await page.locator('#expeditionPanel').waitFor({state:'visible'});
  await page.locator('#expeditionTarget').selectOption('trojans');
  assert.match(await page.locator('#expeditionSector').innerText(),/ore remaining/);
  await page.locator('#expeditionClose').click();
@@ -22,6 +22,6 @@ try{
  await page.locator('#checkUpdate').click();await page.waitForFunction(()=>document.getElementById('releaseStatus').textContent==='Up to date');
  await page.waitForFunction(()=>document.getElementById('saveIndicator').textContent.startsWith('Saved'));
  await page.reload();await page.locator('#resume').waitFor({state:'visible'});await page.locator('#resume').click();await page.locator('#intro').waitFor({state:'hidden'});
- assert.deepEqual(errors,[]);
+ assert.equal(await page.locator('#miningPolicy').inputValue(),'silicate');assert.deepEqual(errors,[]);
  console.log(name+' browser smoke passed');
 }finally{await browser.close()}
