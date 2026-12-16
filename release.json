@@ -1,6 +1,6 @@
 {
-  "version": "0.3.26",
-  "title": "Resource scanner and station command",
+  "version": "0.3.27",
+  "title": "Fleet visibility and recall hotfix",
   "saveSchema": 1,
   "notes": "./updates.html",
   "guide": "./guide.html"
