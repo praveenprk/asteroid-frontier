@@ -45,3 +45,24 @@ jobs:
           emcmake cmake -S native -B /tmp/frontier-wasm -DCMAKE_BUILD_TYPE=Release
           cmake --build /tmp/frontier-wasm
           node native/tests/wasm-parity.mjs /tmp/frontier-wasm/frontier_core.mjs
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Run browser smoke
+        run: |
+          python3 -m http.server 8080 > /tmp/frontier-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          node tests/browser-smoke.mjs ${{ matrix.browser }}
