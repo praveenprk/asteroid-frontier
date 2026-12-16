@@ -1,0 +1,27 @@
+import {chromium,firefox,webkit} from 'playwright';
+import assert from 'node:assert/strict';
+const name=process.argv[2],engine={chromium,firefox,webkit}[name];
+assert.ok(engine,'Unknown browser engine');
+const browser=await engine.launch({headless:true});
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:900}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8080/');
+ await page.locator('#start').waitFor({state:'visible'});
+ await page.waitForFunction(()=>!document.getElementById('start').disabled);
+ await page.locator('#start').click();
+ await page.locator('#intro').waitFor({state:'hidden'});
+ await page.keyboard.press('x');await page.locator('#expeditionPanel').waitFor({state:'visible'});
+ await page.locator('#expeditionTarget').selectOption('trojans');
+ assert.match(await page.locator('#expeditionSector').innerText(),/ore remaining/);
+ await page.locator('#expeditionClose').click();
+ await page.keyboard.press('n');await page.locator('#networkPanel').waitFor({state:'visible'});
+ await page.locator('#networkClose').click();
+ await page.keyboard.press('l');await page.locator('#eventPanel').waitFor({state:'visible'});
+ await page.locator('#eventClose').click();
+ await page.locator('#checkUpdate').click();await page.waitForFunction(()=>document.getElementById('releaseStatus').textContent==='Up to date');
+ await page.waitForFunction(()=>document.getElementById('saveIndicator').textContent.startsWith('Saved'));
+ await page.reload();await page.locator('#resume').waitFor({state:'visible'});await page.locator('#resume').click();await page.locator('#intro').waitFor({state:'hidden'});
+ assert.deepEqual(errors,[]);
+ console.log(name+' browser smoke passed');
+}finally{await browser.close()}
