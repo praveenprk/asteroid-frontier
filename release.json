@@ -1,6 +1,6 @@
 {
-  "version": "0.3.32",
-  "title": "Habitation and expedition fleet visibility",
+  "version": "0.3.33",
+  "title": "Station economy and automated exports",
   "saveSchema": 1,
   "notes": "./updates.html",
   "guide": "./guide.html"
