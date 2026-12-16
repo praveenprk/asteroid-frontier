@@ -10,3 +10,9 @@ Read README and docs/ARCHITECTURE.md before changes.
 - Measure performance before optimizing; bound per-tick work.
 - Report actual test results and known limitations. Do not claim runtime verification from syntax checks.
 - Do not change repository visibility or publish credentials.
+
+## Release contract
+- Every player-facing release updates release.json, RELEASE_VERSION and HUD in index.html, guide.html version and relevant instructions, and the newest entry in updates.html together.
+- Update technical docs when architecture, data contracts, controls or limitations change. Describe only implemented behavior; label planned features explicitly.
+- Keep the update manifest saveSchema aligned with the actual checkpoint format. Never bypass save confirmation or force incompatible updates.
+- CI release consistency tests must pass before merge. Verify deployment separately from CI.
