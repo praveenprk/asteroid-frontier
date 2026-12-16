@@ -16,6 +16,13 @@ try{
  assert.match(await page.locator('#expeditionSector').innerText(),/ore remaining/);
  await page.locator('#expeditionClose').click();
  await page.keyboard.press('n');await page.locator('#networkPanel').waitFor({state:'visible'});
+ await page.locator('#commandStationRows').getByRole('heading',{name:'Station Kepler'}).waitFor();
+ await page.locator('#commandStationRows').getByRole('button',{name:'Enable continuous refining'}).click();
+ await page.locator('#commandStationRows').getByRole('button',{name:'Stop continuous refining'}).waitFor();
+ await page.locator('[data-command="fleet"]').click();
+ await page.locator('#commandFleetRows').getByRole('heading',{name:'Primary mothership'}).waitFor();
+ await page.locator('[data-command="map"]').click();
+ await page.locator('#networkCanvas').waitFor({state:'visible'});
  await page.locator('#networkClose').click();
  await page.keyboard.press('l');await page.locator('#eventPanel').waitFor({state:'visible'});
  await page.locator('#eventClose').click();

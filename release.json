@@ -1,6 +1,6 @@
 {
-  "version": "0.3.30",
-  "title": "Station mining and local navigation",
+  "version": "0.3.31",
+  "title": "Unified industrial command and radial stations",
   "saveSchema": 1,
   "notes": "./updates.html",
   "guide": "./guide.html"
