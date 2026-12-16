@@ -12,10 +12,15 @@ export function advanceCapital(s,p,i,dt,sector,local,event=()=>{}){
  if(s.job){s.job.remaining-=dt;if(s.job.remaining<=0){const v={id:s.nextId++,kind:s.job.kind,phase:'idle',sector:null,remaining:0,cargo:0,materials:emptyMaterials(),repeat:false,trips:0};s.ships.push(v);s.job=null;event(v,'Commissioned')}}
  for(const v of s.ships){
   if(v.phase==='idle'){if(v.repeat&&v.sector&&dispatchCapital(s,v.id,v.sector))event(v,'Automatic departure');continue}
-  if(v.phase==='collecting'){if(local&&sector===v.sector){const n=transferCapital(v,p);if(n)event(v,'Collected '+n+' ore from flagship');}if(v.cargo===CLASSES[v.kind].capacity)sendCapitalHome(s,v.id);continue}
+  if(v.phase==='collecting'){if(local&&sector===v.sector){const n=transferCapital(v,p);if(n)event(v,'Collected '+n+' ore from flagship');}if(v.cargo===CLASSES[v.kind].capacity){sendCapitalHome(s,v.id);event(v,'Departed for Kepler with '+v.cargo+' ore')}continue}
   v.remaining-=dt;if(v.remaining>0)continue;v.remaining=0;
   if(v.phase==='outbound'){v.phase='collecting';event(v,'Ready to collect at '+SECTORS[v.sector].name)}
   else{const n=v.cargo;moveMaterials(v.materials,i.materials,n);i.ore+=n;v.cargo=0;v.trips++;v.phase='idle';event(v,'Delivered '+n+' ore to Kepler')}
  }
 }
 export function validCapital(s){const int=n=>Number.isSafeInteger(n)&&n>=0;return !!s&&int(s.nextId)&&s.nextId>0&&Array.isArray(s.ships)&&new Set(s.ships.map(v=>v?.id)).size===s.ships.length&&(s.job===null||(s.job&&Object.hasOwn(CLASSES,s.job.kind)&&Number.isFinite(s.job.remaining)&&s.job.remaining>0&&s.job.remaining<=CLASSES[s.job.kind].seconds))&&s.ships.every(v=>v&&int(v.id)&&v.id>0&&v.id<s.nextId&&Object.hasOwn(CLASSES,v.kind)&&['idle','outbound','collecting','return'].includes(v.phase)&&int(v.cargo)&&v.cargo<=CLASSES[v.kind].capacity&&validMaterials(v.materials,v.cargo)&&typeof v.repeat==='boolean'&&int(v.trips)&&(v.sector===null?v.phase==='idle':Object.hasOwn(SECTORS,v.sector))&&Number.isFinite(v.remaining)&&(['outbound','return'].includes(v.phase)?v.remaining>0&&v.remaining<=SECTORS[v.sector].travel:v.remaining===0)&&(v.phase!=='idle'||v.cargo===0))}
+
+export function capitalLocation(v){return v.phase==='idle'?'kepler':v.phase==='collecting'?v.sector:null}
+export function capitalStatus(v){return v.phase==='idle'?'At Kepler':v.phase==='collecting'?'At '+SECTORS[v.sector].name:v.phase==='outbound'?'Kepler → '+SECTORS[v.sector].name:SECTORS[v.sector].name+' → Kepler'}
+export function recallCapital(s,id){const v=s.ships.find(v=>v.id===id);if(!v)return false;v.repeat=false;if(v.phase==='collecting')return sendCapitalHome(s,id);if(v.phase==='outbound'){const elapsed=SECTORS[v.sector].travel-v.remaining;v.phase='return';v.remaining=Math.max(.001,elapsed);return true}return true}
+export function capitalBerth(v){const a=v.id*2.399963;const radius=650+Math.floor((v.id-1)/8)*145;return {x:Math.cos(a)*radius,y:Math.sin(a)*radius}}
