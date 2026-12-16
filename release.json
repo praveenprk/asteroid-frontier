@@ -1,6 +1,6 @@
 {
-  "version": "0.3.25",
-  "title": "Capital cargo fleet and autonomous transport",
+  "version": "0.3.26",
+  "title": "Resource scanner and station command",
   "saveSchema": 1,
   "notes": "./updates.html",
   "guide": "./guide.html"
