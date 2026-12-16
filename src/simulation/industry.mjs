@@ -1,3 +1,4 @@
+import {emptyMaterials,migrateMaterials,moveMaterials,refineMaterials,validMaterials} from './materials.mjs';
 import {facilityPosition} from './facility-layout.mjs';
 // Prototype recipes in abstract mass units, not validated metallurgy.
 export const RECIPES=Object.freeze({
@@ -58,16 +59,17 @@ export function runFacilities(s,p,dt,onComplete=()=>{}){
  for(const f of s.facilities){
   if(!f.job)continue;
   f.job.remaining-=dt;
-  if(f.job.remaining<=0){const r=RECIPES[f.kind];if(s.logistics){const distance=Math.hypot(...Object.values(facilityPosition(f.id)));const duration=Math.max(1,distance/100);f.shipment={kind:f.kind,remaining:duration,duration};}else{s[r.output]+=r.amount;s.waste+=r.waste;}s.completed++;f.job=null;finished++;onComplete(f,r);}
+  if(f.job.remaining<=0){const r=RECIPES[f.kind];const products=f.job.products;if(s.logistics){const distance=Math.hypot(...Object.values(facilityPosition(f.id)));const duration=Math.max(1,distance/100);f.shipment={kind:f.kind,remaining:duration,duration,...(products?{products}:{})};}else{applyProducts(s,r,products);}s.completed++;f.job=null;finished++;onComplete(f,r,products);}
  }
  for(const f of s.facilities){
   if(f.construction||f.shipment||f.job||(!s.orders[f.kind]&&!s.repeat[f.kind]))continue;
   const r=RECIPES[f.kind];
   if(s.ore<r.ore||s.metal<r.metal||p.credits<r.credits)continue;
+  const products=s.materials&&f.kind==='refine'?refineMaterials(moveMaterials(s.materials,emptyMaterials(),r.ore)):undefined;
   s.ore-=r.ore;s.metal-=r.metal;p.credits-=r.credits;
   if(f.kind==='fabricate')s.kitImports++;
   if(s.orders[f.kind])s.orders[f.kind]--;
-  f.job={kind:f.kind,remaining:r.seconds};
+  f.job={kind:f.kind,remaining:r.seconds,...(products?{products}:{})};
  }
  return finished;
 }
@@ -103,4 +105,13 @@ export function advanceConstruction(s,dt,onComplete=()=>{}){
 
 export function enableLogistics(s){s.logistics=true;return s}
 export function validLogistics(s){return (s.logistics===undefined||s.logistics===true)&&s.facilities.every(f=>f.shipment===undefined||(s.logistics===true&&!f.job&&!f.construction&&f.shipment?.kind===f.kind&&Number.isFinite(f.shipment.duration)&&f.shipment.duration>0&&Number.isFinite(f.shipment.remaining)&&f.shipment.remaining>0&&f.shipment.remaining<=f.shipment.duration))}
-export function advanceShipments(s,dt,onComplete=()=>{}){if(!Number.isFinite(dt)||dt<=0)return 0;let n=0;for(const f of s.facilities){if(!f.shipment)continue;f.shipment.remaining-=dt;if(f.shipment.remaining>0)continue;const r=RECIPES[f.shipment.kind];s[r.output]+=r.amount;s.waste+=r.waste;delete f.shipment;n++;onComplete(f,r)}return n}
+export function advanceShipments(s,dt,onComplete=()=>{}){if(!Number.isFinite(dt)||dt<=0)return 0;let n=0;for(const f of s.facilities){if(!f.shipment)continue;f.shipment.remaining-=dt;if(f.shipment.remaining>0)continue;const r=RECIPES[f.shipment.kind];const products=f.shipment.products;applyProducts(s,r,products);delete f.shipment;n++;onComplete(f,r,products)}return n}
+
+export function enableMaterials(s){s.materials=migrateMaterials(s.materials,s.ore);for(const k of ['water','ceramic','carbonFeed'])s[k]??=0;return s}
+export function applyProducts(s,r,products){if(products){for(const [k,n] of Object.entries(products))s[k]=(s[k]??0)+n}else{s[r.output]+=r.amount;s.waste+=r.waste}}
+export function validIndustrialMaterials(s){
+ const keys=['metal','water','ceramic','carbonFeed','waste'];
+ const validProducts=v=>v===undefined||(v&&keys.every(k=>Number.isSafeInteger(v[k])&&v[k]>=0)&&Object.keys(v).length===keys.length&&keys.reduce((n,k)=>n+v[k],0)===20);
+ return (s.materials===undefined||validMaterials(s.materials,s.ore))&&['water','ceramic','carbonFeed'].every(k=>s[k]===undefined||(Number.isSafeInteger(s[k])&&s[k]>=0))&&(!s.facilities||s.facilities.every(f=>validProducts(f.job?.products)&&validProducts(f.shipment?.products)&&(!f.job?.products||f.kind==='refine')&&(!f.shipment?.products||f.kind==='refine')));
+}
+export function reconcileMixed(s){const known=Object.values(s.materials).reduce((a,b)=>a+b,0);if(s.ore<known)throw Error('Material ledger exceeds ore');s.materials.mixed+=s.ore-known}
