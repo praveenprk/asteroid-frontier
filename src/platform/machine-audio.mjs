@@ -34,16 +34,16 @@ export class MachineAudio {
       if(!v){
         const o=c.createOscillator(),mod=c.createOscillator(),depth=c.createGain(),g=c.createGain(),filter=c.createBiquadFilter();
         const pan=c.createStereoPanner?c.createStereoPanner():null;
-        o.type=s.kind==='laser'?'sawtooth':'triangle';mod.type='sine';
-        mod.frequency.value=s.kind==='laser'?43:17;
-        depth.gain.value=s.kind==='laser'?95:9;
+        o.type=s.kind==='laser'?'sawtooth':s.kind==='transit'?'sine':'triangle';mod.type='sine';
+        mod.frequency.value=s.kind==='laser'?43:s.kind==='transit'?7:17;
+        depth.gain.value=s.kind==='laser'?95:s.kind==='transit'?24:9;
         o.frequency.value=s.kind==='laser'?820:72;
         filter.type='lowpass';filter.frequency.value=s.kind==='laser'?2600:350;
         g.gain.value=0;mod.connect(depth);depth.connect(o.frequency);o.connect(filter);filter.connect(g);
         if(pan){g.connect(pan);pan.connect(this.master);}else g.connect(this.master);
         o.start();mod.start();v={o,mod,depth,g,filter,pan};this.voices.set(s.id,v);
       }
-      v.o.frequency.setTargetAtTime(s.kind==='laser'?760+(s.pitch||0):70+(s.pitch||0),t,.05);
+      v.o.frequency.setTargetAtTime(s.kind==='laser'?760+(s.pitch||0):s.kind==='transit'?110+(s.pitch||0):70+(s.pitch||0),t,.05);
       v.g.gain.setTargetAtTime(s.level,t,.035);
       if(v.pan)v.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,s.pan||0)),t,.08);
     }
