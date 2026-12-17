@@ -22,3 +22,23 @@ export function redeployMiningGroup(e,c,from,to,sites=[]){
  }
  return count;
 }
+
+// Assign only idle uncommitted miners and one spare empty ore cruiser. Existing routes remain intact.
+export function repeatBlockReason(v,e){
+ if(v.follow)return 'Detach from flagship first';
+ if(v.freight)return '';
+ if(!v.sector)return 'Dispatch to a sector first';
+ if(e.deposits[v.sector]===0)return 'Route depleted — select a fresh sector and dispatch';
+ return '';
+}
+export function startMiningMission(e,c,k,sites=[]){
+ if(!Object.hasOwn(SECTORS,k)||!(e.deposits[k]>0))return {reason:'Sector depleted or unavailable',miners:0,haulers:0};
+ const ready=e.ships.filter(m=>m.state==='idle'&&!m.repeatSector);
+ const active=e.ships.filter(m=>m.repeatSector===k);
+ if(!ready.length&&!active.length)return {reason:'No available mining mothership — finish its current mission first',miners:0,haulers:0};
+ for(const m of ready)setRepeatRoute(e,m.id,k);
+ const linked=c.ships.some(v=>!v.freight&&!v.follow&&v.source==='miners'&&v.repeat&&v.sector===k);
+ const v=!linked&&c.ships.find(v=>v.phase==='idle'&&!v.cargo&&!v.repeat&&!v.follow&&!v.freight);
+ if(v){v.source='miners';v.sector=k;v.deliverySite=(ready[0]??active[0]).homeSite??null;delete v.exhaustedSector;delete v.nextSector;setCapitalRepeat(c,v.id,true)}
+ return {miners:ready.length,haulers:v?1:0,reason:''};
+}
