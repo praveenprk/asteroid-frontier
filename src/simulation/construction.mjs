@@ -2,7 +2,8 @@ import {settlementStatus} from './civilization.mjs';
 import {stationOnline} from './stations.mjs';
 export const WORKSHOP={metal:300,ceramic:100,credits:3000,work:240};
 export const DROID={metal:30,kits:1,credits:200};
-export const projectSpecs={workshop:WORKSHOP};
+export const MUSEUM={metal:2500,ceramic:500,credits:15000,work:43200};
+export const projectSpecs={workshop:WORKSHOP,museum:MUSEUM};
 export function constructionStatus(o){const c=o.civilWorks??{},workers=settlementStatus(o).workers,droids=c.droids??0;return {workers,droids,rate:workers+droids*2,workshop:!!c.workshop,job:c.job??null}}
 export function projectReason(o,p,kind){const s=constructionStatus(o),cost=projectSpecs[kind];if(!cost||!stationOnline(o))return 'Station unavailable';if(s.job)return 'Construction already underway';if(o.civilWorks?.[kind])return 'Already built';if(kind!=='workshop'&&!s.workshop)return 'Build a construction workshop first';if(!s.workers)return 'Need supplied residents';if(o.metal<cost.metal||(o.ceramic??0)<cost.ceramic||p.credits<cost.credits)return 'Need '+cost.metal+' metal, '+cost.ceramic+' ceramic, '+cost.credits+' CR';return ''}
 export function startProject(o,p,kind){if(projectReason(o,p,kind))return false;const cost=projectSpecs[kind],c=o.civilWorks??={droids:0};o.metal-=cost.metal;o.ceramic-=cost.ceramic;p.credits-=cost.credits;c.job={kind,remaining:cost.work};return true}
