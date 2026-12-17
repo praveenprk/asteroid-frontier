@@ -14,11 +14,13 @@ try{
  await page.locator('#miningPolicy').selectOption('silicate');await page.waitForFunction(()=>document.getElementById('resourceScan').textContent.includes('Silicate'));await page.keyboard.press('x');await page.locator('#expeditionPanel').waitFor({state:'visible'});
  await page.locator('#expeditionTarget').selectOption('trojans');
  assert.match(await page.locator('#expeditionSector').innerText(),/ore remaining/);
+ await page.locator('#startMiningMission').waitFor();assert.equal(await page.locator('#advancedExpeditions').getAttribute('open'),null);
  await page.locator('#expeditionClose').click();
  await page.keyboard.press('n');await page.locator('#networkPanel').waitFor({state:'visible'});
  await page.locator('#commandOverview').getByRole('heading',{name:'Station status'}).waitFor();
  await page.locator('#commandOverview').getByRole('button',{name:'Manage stations'}).click();
  await page.locator('#commandStationRows').getByRole('heading',{name:'Station Kepler'}).waitFor();
+ await page.locator('#commandStationRows').locator('summary').first().click();
  await page.locator('#commandStationRows').getByRole('button',{name:'Enable continuous refining'}).click();
  await page.locator('#commandStationRows').getByRole('button',{name:'Stop continuous refining'}).waitFor();
  await page.locator('[data-command="fleet"]').click();
@@ -34,3 +36,4 @@ try{
  assert.equal(await page.locator('#miningPolicy').inputValue(),'silicate');assert.deepEqual(errors,[]);
  console.log(name+' browser smoke passed');
 }finally{await browser.close()}
+
