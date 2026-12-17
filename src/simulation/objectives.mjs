@@ -42,7 +42,7 @@ export function deriveObjectives({player:p,industry:i,expeditions:e,capitalFleet
  if(!local)add('full','Unload flagship cargo',p.cargo+'/'+p.cap+' ore onboard. No available local flagship pickup.',activeSector==='kepler'?'Dock at Kepler [E].':'Dock at a local station and deposit, or return to Kepler [X].',activeSector==='kepler'?'none':'expeditions');
  }
  // Finite reserves: first rescue loaded cruisers on exhausted routes, then recommend moving production.
- for(const v of cruisers){if(v.phase==='collecting'&&v.source==='miners'&&v.cargo>0&&v.sector&&num(e.deposits[v.sector])===0)add('partial-'+v.id,'Deliver C'+v.id+' partial load',name(v.sector)+' is depleted; '+v.cargo+' ore is still onboard.','Send to Kepler now [X]; then recall and stop repeat.','expeditions')}
+ for(const v of cruisers){if(v.phase==='collecting'&&v.source==='miners'&&v.cargo>0&&v.sector&&num(e.deposits[v.sector])===0)add('partial-'+v.id,'Deliver C'+v.id+' partial load',name(v.sector)+' is depleted; '+v.cargo+' ore is still onboard.','Deliver now to '+(v.deliverySite?'Station '+v.deliverySite:'Kepler')+' [X]; then stop repeat.','expeditions')}
  for(const k of Object.keys(SECTORS)){
  const active=miners.some(m=>isActiveMiner(m,k))||cruisers.some(v=>v.repeat&&v.source==='miners'&&v.sector===k);
  const left=num(e.deposits[k]);if(!active||left>low(k))continue;
@@ -57,7 +57,7 @@ export function deriveObjectives({player:p,industry:i,expeditions:e,capitalFleet
  for(const k of viable){
  const m=miners.find(m=>isActiveMiner(m,k)&&m.repeatSector!==k);
  if(m&&!miners.some(v=>v.repeatSector===k))add('repeat-miner-'+k,'Keep mining active at '+name(k),'M'+m.id+' is assigned but no mothership repeats this sector.','Enable repeat for a mining mothership in this sector.','expeditions',{sector:k});
- if(cruisers.length&&!cruisers.some(v=>v.source==='miners'&&v.sector===k&&!v.follow&&v.repeat))add('link-hauler-'+k,'Connect a cargo route to '+name(k),'Mining is active but no repeating cruiser collects its output.','Assign an available cruiser: Pickup mining motherships, deliver to Kepler, dispatch and repeat.','expeditions',{sector:k});
+ if(cruisers.length&&!cruisers.some(v=>v.source==='miners'&&v.sector===k&&!v.follow&&v.repeat))add('link-hauler-'+k,'Connect a cargo route to '+name(k),'Mining is active but no repeating cruiser collects its output.','Assign an available cruiser: Pickup mining motherships, choose a delivery station, dispatch and repeat.','expeditions',{sector:k});
  }
  if(!receipt&&activeRoutes.length)add('first-haul','Verify first autonomous delivery','A mining pickup route is configured, but no non-zero cruiser delivery is recorded yet.','Watch cargo and last delivery in Fleet [N]; send a partial load home if needed.','fleet');
  }
