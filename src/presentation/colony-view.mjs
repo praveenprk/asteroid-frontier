@@ -12,7 +12,7 @@ export function colonyLayout(industry,site){
   const kind=f.kind==='refine'?'refinery':f.kind==='fabricate'?'fabricator':f.kind;
   const row=Math.floor(i/5),col=i%5;
   const remaining=site?f.remaining:f.construction?.remaining;
-  const fraction=site?progress(remaining,MODULES[kind]?.seconds??30):f.construction?(f.construction.phase==='outbound'?0:f.construction.phase==='return'?1:progress(remaining,30)):1;
+  const fraction=site?progress(remaining,MODULES[kind]?.seconds??30):f.construction?(f.construction.phase==='outbound'?0:f.construction.phase==='return'?1:progress(remaining,24)):1;
   add(kind,f.id,-3+col*1.5,1.7+row*1.55,fraction,!!f.job,remaining);
  }
  if(site){
@@ -52,6 +52,15 @@ export function renderColony(c,w,h,blocks,{zoom=1,selected='',time=0,workers=0,d
  const P=colonyProjection(blocks,w,h,zoom),p=P.point,s=P.scale;
  const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#172c40');bg.addColorStop(1,'#050a15');c.fillStyle=bg;c.fillRect(0,0,w,h);
  for(let i=0;i<180;i++){const x=((i*7919)%10007)/10007*w,y=((i*3571)%9973)/9973*h;c.fillStyle=i%11===0?'#dae8f5':'#8199af66';c.fillRect(x,y,i%11===0?1.5:1,i%11===0?1.5:1)}
+ // A distant, stylised planetary limb. Pure rendering; no world-state changes.
+ const radius=Math.max(w,h)*.61,px=w*.89,py=h*.0;
+ const atmosphere=c.createRadialGradient(px,py,radius*.88,px,py,radius*1.05);
+ atmosphere.addColorStop(0,'#4e7e9e00');atmosphere.addColorStop(.83,'#67a3c22e');atmosphere.addColorStop(.94,'#73bdda45');atmosphere.addColorStop(1,'#73bdda00');
+ c.fillStyle=atmosphere;c.beginPath();c.arc(px,py,radius*1.05,0,Math.PI*2);c.fill();
+ const planet=c.createRadialGradient(px-radius*.53,py+radius*.15,radius*.12,px,py,radius);
+ planet.addColorStop(0,region==='trojans'?'#b9a38a':'#668eaa');planet.addColorStop(.62,region==='trojans'?'#5b585f':'#28465f');planet.addColorStop(1,'#101e30');
+ c.fillStyle=planet;c.beginPath();c.arc(px,py,radius,0,Math.PI*2);c.fill();
+ c.save();c.clip();for(let i=0;i<12;i++){c.fillStyle=i%2?'#e7ccb80f':'#14243623';c.fillRect(px-radius,py-radius+i*radius/6,radius*2,radius/12)}c.restore();
  const deck=[P.minX,P.minY,P.maxX-P.minX,P.maxY-P.minY];
  box(c,p,deck[0],deck[1],-.25,deck[2],deck[3],.25,['#263b47','#13232e','#1e303b']);
  for(let x=Math.ceil(P.minX);x<P.maxX;x++){polygon(c,[p(x,P.minY),p(x+.014,P.minY),p(x+.014,P.maxY),p(x,P.maxY)],'#66809133')}

@@ -1,3 +1,4 @@
+import {encodeCheckpoint,decodeCheckpoint} from './checkpoint-codec.mjs';
 // Browser-only adapter. The simulation never needs to know about IndexedDB.
 const DB_NAME = 'asteroid-frontier';
 const STORE = 'checkpoints';
@@ -20,13 +21,14 @@ export function readCheckpoint(db, key = 'current') {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readonly');
     const request = tx.objectStore(STORE).get(key);
-    tx.oncomplete = () => resolve(request.result ?? null);
+    tx.oncomplete = () => decodeCheckpoint(request.result ?? null).then(resolve,reject);
     tx.onabort = () => reject(tx.error ?? new Error('Read aborted'));
   });
 }
 
 // Compare revision inside a write transaction; stale tabs cannot overwrite progress.
-export function writeCheckpoint(db, snapshot, expectedRevision) {
+export async function writeCheckpoint(db, snapshot, expectedRevision) {
+  const encoded=await encodeCheckpoint(snapshot);
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite');
     const store = tx.objectStore(STORE);
@@ -42,7 +44,8 @@ export function writeCheckpoint(db, snapshot, expectedRevision) {
         return;
       }
       if (current) store.put(current, 'previous');
-      store.put({revision: expectedRevision + 1, snapshot}, 'current');
+      store.put({revision: expectedRevision + 1, ...encoded}, 'current');
     };
   });
 }
+
