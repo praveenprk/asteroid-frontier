@@ -38,7 +38,7 @@ export function deriveObjectives({player:p,industry:i,expeditions:e,capitalFleet
  if(!drone){add('drones','Deploy your first mining drone',p.credits+' / 220 CR for a drone.',p.credits>=220?'Dock at Kepler and buy a drone.':'Sell ore at Kepler to reach 220 CR.','dock',{tab:'shipyard'});return {items,milestones};}
  if(!frontier){add('frontier','Deliver 250 ore',delivered+'/250 ore delivered.','Mine with your drones and unload at Kepler.','none');return {items,milestones};}
  if(p.cargo>=p.cap&&p.cap>0&&!docked&&primary.phase!=='outbound'&&primary.phase!=='return'){
- const local=cruisers.some(v=>v.phase==='collecting'&&v.sector===activeSector&&(v.source??'flagship')==='flagship'&&v.cargo<CLASSES[v.kind].capacity);
+ const local=cruisers.some(v=>!v.freight&&v.phase==='collecting'&&v.sector===activeSector&&(v.source??'flagship')==='flagship'&&v.cargo<CLASSES[v.kind].capacity);
  if(!local)add('full','Unload flagship cargo',p.cargo+'/'+p.cap+' ore onboard. No available local flagship pickup.',activeSector==='kepler'?'Dock at Kepler [E].':'Dock at a local station and deposit, or return to Kepler [X].',activeSector==='kepler'?'none':'expeditions');
  }
  // Finite reserves: first rescue loaded cruisers on exhausted routes, then recommend moving production.
@@ -62,7 +62,7 @@ export function deriveObjectives({player:p,industry:i,expeditions:e,capitalFleet
  if(!receipt&&activeRoutes.length)add('first-haul','Verify first autonomous delivery','A mining pickup route is configured, but no non-zero cruiser delivery is recorded yet.','Watch cargo and last delivery in Fleet [N]; send a partial load home if needed.','fleet');
  }
  for(const v of cruisers){
- if(v.follow||v.phase!=='collecting')continue;
+ if(v.freight||v.follow||v.phase!=='collecting')continue;
  if((v.source??'flagship')==='flagship'&&(v.sector!==activeSector||docked))add('waiting-'+v.id,'Reassign waiting cruiser C'+v.id,'At '+name(v.sector)+'; flagship is elsewhere or docked.','Choose a valid pickup source in its sector, follow the flagship, or recall it.','expeditions',v.sector?{sector:v.sector}:{});
  else if(v.source==='miners'&&!miners.some(m=>isActiveMiner(m,v.sector)))add('waiting-'+v.id,'Restore cargo supply for C'+v.id,'No mining mothership assigned to '+name(v.sector)+'.','Assign a miner there or recall and redeploy the cruiser.','expeditions',v.sector?{sector:v.sector}:{});
  else if(v.source?.startsWith('station:')&&!sites.some(s=>'station:'+s.id===v.source&&!s.construction&&(s.sector??'kepler')===v.sector))add('waiting-'+v.id,'Correct pickup source for C'+v.id,'The chosen station is not available in its route sector.','Select a station in the assigned sector or another pickup source.','expeditions');
