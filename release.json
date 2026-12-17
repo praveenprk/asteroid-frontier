@@ -1,6 +1,6 @@
 {
-  "version": "0.3.33",
-  "title": "Station economy and automated exports",
+  "version": "0.3.34",
+  "title": "Fleet coherence and cargo orders",
   "saveSchema": 1,
   "notes": "./updates.html",
   "guide": "./guide.html"
