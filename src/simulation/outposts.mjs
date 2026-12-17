@@ -1,3 +1,4 @@
+import {stockTarget,portKey} from './economy.mjs';
 import {SECTORS} from './expeditions.mjs';
 import {emptyMaterials,migrateMaterials,moveMaterials,refineMaterials,validMaterials} from './materials.mjs';
 export const siteSector=o=>o.sector??'kepler';
@@ -18,15 +19,15 @@ export function deployOutpost(s,x,y,rocks,sector='kepler'){
 }
 export function nearestOutpost(s,x,y,sector='kepler'){return localSites(s,sector).find(o=>o.construction===0&&Math.hypot(o.x-x,o.y-y)<120)??null}
 export function depositOutpost(o,p){if(o.construction>0||!Number.isSafeInteger(p.cargo)||p.cargo<0||!Number.isSafeInteger(o.ore+p.cargo))return 0;const qty=p.cargo;if(p.materials){o.materials=migrateMaterials(o.materials,o.ore);moveMaterials(p.materials,o.materials,qty)}else if(o.materials)o.materials.mixed+=qty;o.ore+=qty;p.cargo=0;return qty}
-export function sendMetal(o){if(o.construction>0||o.shipment||o.metal===0)return false;const duration=Math.hypot(o.x,o.y)/100+(siteSector(o)==='kepler'?0:SECTORS[siteSector(o)].travel);o.shipment={amount:o.metal,remaining:duration,duration};o.metal=0;return true}
-export function advanceOutposts(s,industry,dt,event=()=>{}){
+export function sendMetal(o,reserve=0){const amount=Math.max(0,o.metal-reserve);if(o.construction>0||o.shipment||!amount)return false;const duration=Math.hypot(o.x,o.y)/100+(siteSector(o)==='kepler'?0:SECTORS[siteSector(o)].travel);o.shipment={amount,remaining:duration,duration};o.metal-=amount;return true}
+export function advanceOutposts(s,industry,dt,event=()=>{},economy=null){
  if(!Number.isFinite(dt)||dt<=0)return;
  for(const o of s.sites){
   if(o.construction>0){o.construction=Math.max(0,o.construction-dt);continue;}
   if(o.shipment){o.shipment.remaining-=dt;if(o.shipment.remaining<=0){const amount=o.shipment.amount;industry.metal+=amount;o.shipment=null;event(o,'Delivered '+amount+' metal to Kepler');}}
   if(o.refine>0){o.refine-=dt;if(o.refine<=0){o.refine=0;const products=o.products??{metal:12,waste:8};for(const [k,n] of Object.entries(products))o[k]=(o[k]??0)+n;delete o.products;}}
   if(o.refine===0&&o.ore>=20){if(o.materials)o.products=refineMaterials(moveMaterials(o.materials,emptyMaterials(),20));o.ore-=20;o.refine=12;}
-  if(o.autoExport&&o.metal>=o.exportThreshold&&sendMetal(o))event(o,'Automatic metal shipment dispatched');
+  if(o.autoExport&&o.metal-(stockTarget(economy,portKey(o.id),'metal')??0)>=o.exportThreshold&&sendMetal(o,stockTarget(economy,portKey(o.id),'metal')??0))event(o,'Automatic metal shipment dispatched');
  }
 }
 export function validOutposts(s){

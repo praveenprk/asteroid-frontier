@@ -16,6 +16,8 @@ try{
  assert.match(await page.locator('#expeditionSector').innerText(),/ore remaining/);
  await page.locator('#expeditionClose').click();
  await page.keyboard.press('n');await page.locator('#networkPanel').waitFor({state:'visible'});
+ await page.locator('#commandOverview').getByRole('heading',{name:'Station status'}).waitFor();
+ await page.locator('#commandOverview').getByRole('button',{name:'Manage stations'}).click();
  await page.locator('#commandStationRows').getByRole('heading',{name:'Station Kepler'}).waitFor();
  await page.locator('#commandStationRows').getByRole('button',{name:'Enable continuous refining'}).click();
  await page.locator('#commandStationRows').getByRole('button',{name:'Stop continuous refining'}).waitFor();
