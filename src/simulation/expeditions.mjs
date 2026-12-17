@@ -2,13 +2,23 @@ import {extractAmount} from './core-kernel.mjs';
 import {destination,berthSector,berthName,sectorName,startLeg,land,clearLeg,validRoute} from './logistics.mjs';
 import {emptyMaterials} from './materials.mjs';
 // NASA-inspired locations, fictional deposits, transit times and mining rates.
+export const LEGACY_SECTORS=Object.freeze(['bennu','mars','ceres','psyche','trojans']);
 export const SECTORS=Object.freeze({
  bennu:{name:'Bennu vicinity',note:'Carbon-rich near-Earth asteroid',source:'https://science.nasa.gov/solar-system/asteroids/101955-bennu/facts/',travel:12,stock:6000},
  mars:{name:'Mars / Phobos vicinity',note:'Mars has two moons; local mining targets are fictional',source:'https://science.nasa.gov/mars/moons/',travel:18,stock:9000},
  ceres:{name:'Ceres vicinity',note:'Water-rich dwarf planet in the main belt',source:'https://science.nasa.gov/dwarf-planets/ceres/facts/',travel:24,stock:12000},
  psyche:{name:'Psyche vicinity',note:'Metal-rich main-belt asteroid',source:'https://science.nasa.gov/solar-system/asteroids/16-psyche/',travel:28,stock:16000},
- trojans:{name:'Jupiter Trojan region',note:'Asteroids sharing Jupiter’s solar orbit',source:'https://science.nasa.gov/mission/lucy/',travel:40,stock:22000}
+ trojans:{name:'Jupiter Trojan region',note:'Asteroids sharing Jupiter’s solar orbit',source:'https://science.nasa.gov/mission/lucy/',travel:40,stock:22000},
+ mercury:{name:'Mercury orbital field',note:'Fictional mining field near Mercury; not a surveyed deposit',source:'https://science.nasa.gov/solar-system/',travel:16,stock:13000},
+ venus:{name:'Venus orbital field',note:'Fictional mining field near Venus',source:'https://science.nasa.gov/solar-system/',travel:14,stock:12000},
+ luna:{name:'Earth–Moon orbital field',note:'Fictional cislunar resources; future Earth gateway region',source:'https://science.nasa.gov/solar-system/',travel:10,stock:11000},
+ saturn:{name:'Saturn moon region',note:'Fictional ice-rich mining field outside the rings',source:'https://science.nasa.gov/solar-system/',travel:60,stock:14000},
+ uranus:{name:'Uranus moon region',note:'Fictional outer planet mining field',source:'https://science.nasa.gov/solar-system/',travel:85,stock:13500},
+ neptune:{name:'Neptune / Triton region',note:'Fictional outer planet mining field',source:'https://science.nasa.gov/solar-system/',travel:110,stock:14000},
+ kuiper:{name:'Kuiper belt field',note:'Fictional trans-Neptunian mining field',source:'https://science.nasa.gov/solar-system/',travel:140,stock:14000}
 });
+// All-or-none migration: old checkpoints have the five original sector keys.
+export function migrateExpeditionReserves(s){if(!s?.deposits||typeof s.deposits!=='object')return s;const fresh=Object.keys(SECTORS).filter(k=>!LEGACY_SECTORS.includes(k));if(LEGACY_SECTORS.every(k=>Object.hasOwn(s.deposits,k))&&fresh.every(k=>!Object.hasOwn(s.deposits,k)))for(const k of fresh)s.deposits[k]=SECTORS[k].stock;return s}
 export const SHIP_COST={metal:180,credits:1800,kits:4,seconds:60};
 export const expeditionCapacity=ship=>240+240*(ship.cargoTier??0);
 export function expeditionRefitStock(ship,i,sites=[]){if(!ship.berthSite)return berthSector(ship)==='kepler'?i:null;return sites.find(o=>o.id===ship.berthSite&&o.construction===0&&o.station?.remaining===0&&o.local?.modules.some(m=>m.kind==='shipyard'&&m.remaining===0))??null}
