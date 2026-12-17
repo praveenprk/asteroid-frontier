@@ -11,7 +11,7 @@ const name=k=>SECTORS[k]?.name??'Kepler';
 const num=n=>Math.max(0,n??0);
 const deficit=(cost,stock,credits)=>[['metal','metal'],['ceramic','ceramic'],['kits','droneKits'],['credits','credits']].flatMap(([k,field])=>{const n=Math.max(0,(cost[k]??0)-(k==='credits'?credits:num(stock[field])));return n?[n+' '+(k==='credits'?'CR':k==='kits'?'drone kits':k)]:[]});
 const low=k=>Math.min(2400,Math.floor(SECTORS[k].stock*.25));
-const isActiveMiner=(m,k)=>(m.sector===k&&m.state!=='idle')||m.repeatSector===k;
+const isActiveMiner=(m,k)=>(m.sector===k&&m.state!=='idle')||m.repeatSector===k||m.exhaustedSector===k;
 const sortedSites=s=>[...s].sort((a,b)=>a.id-b.id);
 export function deriveObjectives({player:p,industry:i,expeditions:e,capitalFleet:c,outposts:o,economy,primary,activeSector='kepler',docked=false,dockedOutpost=0,delivered=0,stage=0}){
  const miners=e.ships,cruisers=c.ships,sites=sortedSites(o.sites),stations=sites.filter(stationOnline),remote=stations.filter(s=>(s.sector??'kepler')!=='kepler'),targetStation=remote[0]??stations[0],auto=economy.auto.includes('kepler');
@@ -44,10 +44,10 @@ export function deriveObjectives({player:p,industry:i,expeditions:e,capitalFleet
  // Finite reserves: first rescue loaded cruisers on exhausted routes, then recommend moving production.
  for(const v of cruisers){if(v.phase==='collecting'&&v.source==='miners'&&v.cargo>0&&v.sector&&num(e.deposits[v.sector])===0)add('partial-'+v.id,'Deliver C'+v.id+' partial load',name(v.sector)+' is depleted; '+v.cargo+' ore is still onboard.','Deliver now to '+(v.deliverySite?'Station '+v.deliverySite:'Kepler')+' [X]; then stop repeat.','expeditions')}
  for(const k of Object.keys(SECTORS)){
- const active=miners.some(m=>isActiveMiner(m,k))||cruisers.some(v=>v.repeat&&v.source==='miners'&&v.sector===k);
+ const active=miners.some(m=>isActiveMiner(m,k))||cruisers.some(v=>!v.freight&&v.source==='miners'&&(v.repeat&&v.sector===k||v.exhaustedSector===k));
  const left=num(e.deposits[k]);if(!active||left>low(k))continue;
  const next=bestSector(k);
- add('depletion-'+k,left===0?'Redeploy from '+name(k):'Prepare to redeploy from '+name(k),left+' / '+SECTORS[k].stock+' ore remaining ('+Math.round(left/SECTORS[k].stock*100)+'%).',next?'Finish existing shipments; stop repeat on old routes, then assign miners and haulers to '+name(next)+'.':'Finish existing shipments and stop depleted routes. No large fresh reserves remain.','expeditions',next?{sector:next}:{});
+ add('depletion-'+k,left===0?'Redeploy from '+name(k):'Prepare to redeploy from '+name(k),left+' / '+SECTORS[k].stock+' ore remaining ('+Math.round(left/SECTORS[k].stock*100)+'%).',next?'Finish existing shipments; stop repeat on old routes, then assign miners and haulers to '+name(next)+'.':'Finish existing shipments and stop depleted routes. No large fresh reserves remain.','expeditions',next?{sector:next,fromSector:k}:{});
  }
  if(!miners.length){if(e.job)add('miner-building','Mining mothership under construction',Math.ceil(e.job.remaining)+'s remaining.','Wait for commissioning.','none');else build('build-miner','Commission an independent miner',SHIP_COST,i,'build a mothership at Kepler.','dock',{tab:'shipyard'});}
  if(!cruisers.length){if(c.job)add('cruiser-building','Cargo cruiser under construction',Math.ceil(c.job.remaining)+'s remaining.','Wait for commissioning.','none');else build('build-cruiser','Build a cargo cruiser',CLASSES.freighter,i,'build a cargo cruiser at Kepler.','dock',{tab:'shipyard'});}
