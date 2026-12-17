@@ -1,7 +1,7 @@
 import {SECTORS,SHIP_COST} from './expeditions.mjs';
 import {CLASSES} from './capital-fleet.mjs';
 import {stationOnline,STATION_COST} from './stations.mjs';
-import {HABITAT,SUPPORT} from './habitation.mjs';
+import {HABITAT,SUPPORT,crewStatus,CREW_CHARTER} from './habitation.mjs';
 import {MODULES} from './local-industry.mjs';
 import {OUTPOST_COST} from './outposts.mjs';
 
@@ -29,7 +29,8 @@ export function deriveObjectives({player:p,industry:i,expeditions:e,capitalFleet
  milestone('routes','Repeating mining and hauling',activeRoutes.some(v=>miners.some(m=>m.repeatSector===v.sector&&num(e.deposits[v.sector])>0)),activeRoutes.length+' linked repeat routes'),
  milestone('market','Automated Kepler market',i.repeat?.refine&&auto,(i.repeat?.refine?'Refining on':'Refining off')+' · '+(auto?'Auto-sales on':'Auto-sales off')+' · '+economy.gross+' CR gross (all recorded sales)'),
  milestone('station','Remote industrial station',remote.length>0,remote.length+' online remote stations'),
- milestone('habitat','Habitation readiness',habitatReady,'Online habitat, life support, water and oxygen at one station')
+ milestone('habitat','Habitation readiness',habitatReady,'Online habitat, life support, water and oxygen at one station'),
+ milestone('residents','First permanent residents',stations.some(s=>(s.habitation?.residents??0)>0),stations.reduce((n,s)=>n+(s.habitation?.residents??0),0)+' residents across stations')
  ];
  const items=[];const add=(id,title,reason,action,panel='none',extra={})=>items.push({id,title,reason,action,panel,...extra});
  const build=(id,title,cost,stock,action,panel,extra={})=>{const missing=deficit(cost,stock,p.credits);add(id,title,missing.length?'Missing '+missing.join(', ')+'.': 'Required materials and credits available.',missing.length?(extra.station?'Supply Station '+extra.station+' locally; then '+action: 'Acquire the missing resources, then '+action):action,panel,extra)};
@@ -41,6 +42,8 @@ export function deriveObjectives({player:p,industry:i,expeditions:e,capitalFleet
  const local=cruisers.some(v=>!v.freight&&v.phase==='collecting'&&v.sector===activeSector&&(v.source??'flagship')==='flagship'&&v.cargo<CLASSES[v.kind].capacity);
  if(!local)add('full','Unload flagship cargo',p.cargo+'/'+p.cap+' ore onboard. No available local flagship pickup.',activeSector==='kepler'?'Dock at Kepler [E].':'Dock at a local station and deposit, or return to Kepler [X].',activeSector==='kepler'?'none':'expeditions');
  }
+ const firstCrewSite=stations.find(s=>s.habitation?.crewTransfer)||stations.find(s=>!crewStatus(s,p).reason);
+ if(firstCrewSite&&!stations.some(s=>(s.habitation?.residents??0)>0)){const status=crewStatus(firstCrewSite,p);if(status.transfer)add('crew-transfer','First residents in transit',status.transfer.remaining?'Civilian charter · '+Math.ceil(status.transfer.remaining)+'s remaining.':'Charter arrived; awaiting adequate reserved water and oxygen.','Review Station '+firstCrewSite.id,'stations',{station:firstCrewSite.id});else add('crew-arrival','Welcome the first residents','Station '+firstCrewSite.id+' is ready for '+CREW_CHARTER.people+' residents.','Charter crew from Kepler · '+CREW_CHARTER.credits+' CR','stations',{station:firstCrewSite.id});}
  // Finite reserves: first rescue loaded cruisers on exhausted routes, then recommend moving production.
  for(const v of cruisers){if(v.phase==='collecting'&&v.source==='miners'&&v.cargo>0&&v.sector&&num(e.deposits[v.sector])===0)add('partial-'+v.id,'Deliver C'+v.id+' partial load',name(v.sector)+' is depleted; '+v.cargo+' ore is still onboard.','Deliver now to '+(v.deliverySite?'Station '+v.deliverySite:'Kepler')+' [X]; then stop repeat.','expeditions')}
  for(const k of Object.keys(SECTORS)){
