@@ -16,6 +16,12 @@ try{
  assert.match(await page.locator('#expeditionSector').innerText(),/ore remaining/);
  await page.locator('#startMiningMission').waitFor();assert.equal(await page.locator('#advancedExpeditions').getAttribute('open'),null);
  await page.locator('#expeditionClose').click();
+ await page.locator('#colonyToggle').click();
+ await page.locator('#colonyCanvas').waitFor({state:'visible'});
+ assert.equal(await page.locator('#colonyStation').inputValue(),'0');
+ await page.locator('#colonyBuild').click();await page.locator('#colonyBuildRows').getByRole('button',{name:/Refinery/}).waitFor();
+ await page.locator('#colonyBuildClose').click();await page.locator('#colonyExit').click();
+ await page.locator('#colonyView').waitFor({state:'hidden'});
  await page.keyboard.press('n');await page.locator('#networkPanel').waitFor({state:'visible'});
  await page.locator('#commandOverview').getByRole('heading',{name:'Station status'}).waitFor();
  await page.locator('#commandOverview').getByRole('button',{name:'Manage stations'}).click();
