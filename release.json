@@ -1,6 +1,6 @@
 {
-  "version": "0.3.51",
-  "title": "Colony construction controls",
+  "version": "0.3.52",
+  "title": "Compact command and parallel missions",
   "saveSchema": 1,
   "notes": "./updates.html",
   "guide": "./guide.html"
