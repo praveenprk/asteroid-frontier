@@ -1,6 +1,6 @@
 {
-  "version": "0.3.34",
-  "title": "Fleet coherence and cargo orders",
+  "version": "0.3.35",
+  "title": "State-driven objectives and network milestones",
   "saveSchema": 1,
   "notes": "./updates.html",
   "guide": "./guide.html"
