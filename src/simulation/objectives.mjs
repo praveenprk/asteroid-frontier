@@ -1,3 +1,4 @@
+import {settlementStatus} from './civilization.mjs';
 import {SECTORS,SHIP_COST} from './expeditions.mjs';
 import {CLASSES} from './capital-fleet.mjs';
 import {stationOnline,STATION_COST} from './stations.mjs';
@@ -11,7 +12,7 @@ const name=k=>SECTORS[k]?.name??'Kepler';
 const num=n=>Math.max(0,n??0);
 const deficit=(cost,stock,credits)=>[['metal','metal'],['ceramic','ceramic'],['kits','droneKits'],['credits','credits']].flatMap(([k,field])=>{const n=Math.max(0,(cost[k]??0)-(k==='credits'?credits:num(stock[field])));return n?[n+' '+(k==='credits'?'CR':k==='kits'?'drone kits':k)]:[]});
 const low=k=>Math.min(2400,Math.floor(SECTORS[k].stock*.25));
-const isActiveMiner=(m,k)=>(m.sector===k&&m.state!=='idle')||m.repeatSector===k||m.exhaustedSector===k;
+const isActiveMiner=(m,k)=>(m.sector===k&&m.state!=='idle')||m.repeatSector===k;
 const sortedSites=s=>[...s].sort((a,b)=>a.id-b.id);
 export function deriveObjectives({player:p,industry:i,expeditions:e,capitalFleet:c,outposts:o,economy,primary,activeSector='kepler',docked=false,dockedOutpost=0,delivered=0,stage=0}){
  const miners=e.ships,cruisers=c.ships,sites=sortedSites(o.sites),stations=sites.filter(stationOnline),remote=stations.filter(s=>(s.sector??'kepler')!=='kepler'),targetStation=remote[0]??stations[0],auto=economy.auto.includes('kepler');
@@ -44,10 +45,12 @@ export function deriveObjectives({player:p,industry:i,expeditions:e,capitalFleet
  }
  const firstCrewSite=stations.find(s=>s.habitation?.crewTransfer)||stations.find(s=>!crewStatus(s,p).reason);
  if(firstCrewSite&&!stations.some(s=>(s.habitation?.residents??0)>0)){const status=crewStatus(firstCrewSite,p);if(status.transfer)add('crew-transfer','First residents in transit',status.transfer.remaining?'Civilian charter · '+Math.ceil(status.transfer.remaining)+'s remaining.':'Charter arrived; awaiting adequate reserved water and oxygen.','Review Station '+firstCrewSite.id,'stations',{station:firstCrewSite.id});else add('crew-arrival','Welcome the first residents','Station '+firstCrewSite.id+' is ready for '+CREW_CHARTER.people+' residents.','Charter crew from Kepler · '+CREW_CHARTER.credits+' CR','stations',{station:firstCrewSite.id});}
+ const inhabited=stations.find(s=>s.habitation?.residents>0);
+ if(inhabited&&!settlementStatus(inhabited).supplied)add('civil-supply','Supply the residents at Station '+inhabited.id,'Workforce paused: reserved water or oxygen is low.','Deliver local water and reserve supplies.','stations',{station:inhabited.id});
  // Finite reserves: first rescue loaded cruisers on exhausted routes, then recommend moving production.
  for(const v of cruisers){if(v.phase==='collecting'&&v.source==='miners'&&v.cargo>0&&v.sector&&num(e.deposits[v.sector])===0)add('partial-'+v.id,'Deliver C'+v.id+' partial load',name(v.sector)+' is depleted; '+v.cargo+' ore is still onboard.','Deliver now to '+(v.deliverySite?'Station '+v.deliverySite:'Kepler')+' [X]; then stop repeat.','expeditions')}
  for(const k of Object.keys(SECTORS)){
- const active=miners.some(m=>isActiveMiner(m,k))||cruisers.some(v=>!v.freight&&v.source==='miners'&&(v.repeat&&v.sector===k||v.exhaustedSector===k));
+ const active=miners.some(m=>isActiveMiner(m,k))||cruisers.some(v=>!v.freight&&v.source==='miners'&&v.repeat&&v.sector===k);
  const left=num(e.deposits[k]);if(!active||left>low(k))continue;
  const next=bestSector(k);
  add('depletion-'+k,left===0?'Redeploy from '+name(k):'Prepare to redeploy from '+name(k),left+' / '+SECTORS[k].stock+' ore remaining ('+Math.round(left/SECTORS[k].stock*100)+'%).',next?'Finish existing shipments; stop repeat on old routes, then assign miners and haulers to '+name(next)+'.':'Finish existing shipments and stop depleted routes. No large fresh reserves remain.','expeditions',next?{sector:next,fromSector:k}:{});
@@ -94,6 +97,7 @@ export function deriveObjectives({player:p,industry:i,expeditions:e,capitalFleet
  else if(!h.oxygenReserve||!h.waterReserve){const need=!h.oxygenReserve&&h.waterReserve>=9?'Electrolyse 9 reserved water.':num(s.water)>=9?'Reserve 9 local water; keep some reserved after electrolysis.':'Mine ice locally and refine it to water, then reserve 9 water.';
  add('water-oxygen','Stock life support at '+station,'Reserved water '+h.waterReserve+' · oxygen '+h.oxygenReserve+' · available water '+num(s.water)+'.',need,'stations',{station:s.id});}
  }
+ if(!items.length&&inhabited&&!bestSector())add('settled','First settlement established','All accessible mining reserves exhausted; '+inhabited.habitation.residents+' residents at Station '+inhabited.id+'.','Preserve supplies and prepare for new construction and sectors.','stations',{station:inhabited.id});
  if(!items.length)add('steady','Maintain the industrial network','No immediate bottleneck detected. Resources remain finite.','Review fleet, stocks and revenue; expand when needed.','stations');
  return {items,milestones};
 }
