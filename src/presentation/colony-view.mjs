@@ -74,6 +74,31 @@ export function renderColony(c,w,h,blocks,{zoom=1,selected='',time=0,workers=0,d
   const [sx,sy]=p(x,y,0),top=p(x,y,1.4)[1];
   hit.push({id:b.id,x:sx-s*.8,y:top,w:s*1.6,h:sy-top+s*.65});
   if(b.active){const [lx,ly]=p(x+.4,y+.4,.2);c.fillStyle='#6effd6';c.beginPath();c.arc(lx,ly,Math.max(2,s*.035),0,Math.PI*2);c.fill()}
+  if(construction){
+   // A structural skeleton is visible before completion; activity reflects the real workforce.
+   const scaffold=['#b4a183','#554c3c','#786b52'];
+   for(const dx of [-.58,.58])for(const dy of [-.58,.58])box(c,p,x+dx-.025,y+dy-.025,.1,.05,.05,1.15,scaffold);
+   for(const dy of [-.58,.58])box(c,p,x-.58,y+dy,.72,1.16,.045,.045,scaffold);
+   for(const dx of [-.58,.58])box(c,p,x+dx,y-.58,.72,.045,1.16,.045,scaffold);
+   const civil=kind==='museum'||kind==='workshop';
+   if(civil&&workers>0){
+    for(let i=0;i<Math.min(droids,16);i++){
+     const a=time*.65+i*2.399,dx=Math.cos(a)*.75,dy=Math.sin(a)*.75;
+     box(c,p,x+dx-.065,y+dy-.065,.11,.13,.13,.12,gold);
+     if(Math.sin(time*7+i*3)> .75){const [lx,ly]=p(x+dx,y+dy,.26);c.fillStyle='#ffe2a0';c.fillRect(lx-1,ly-2,3,3)}
+    }
+    for(let i=0;i<Math.min(workers,24);i++){
+     const a=time*.28+i*2.399,dx=Math.cos(a)*.93,dy=Math.sin(a)*.93;
+     const [lx,ly]=p(x+dx,y+dy,.16);c.fillStyle='#d3e8e7';c.fillRect(lx-1,ly-3,2,4);c.fillStyle='#facb8d';c.fillRect(lx-1,ly-4,2,2);
+    }
+   }
+  }
+  if(b.active&&!construction&&kind==='refinery'){
+   for(let i=0;i<3;i++){const [lx,ly]=p(x+(i-1)*.34,y,.8);c.fillStyle='rgba(255,192,105,'+(.35+.30*Math.sin(time*3+i))+')';c.beginPath();c.arc(lx,ly,Math.max(2,s*.065),0,Math.PI*2);c.fill()}
+  }
+  if(b.active&&!construction&&kind==='fabricator'){
+   const [lx,ly]=p(x+Math.sin(time*2)*.3,y,.65);c.fillStyle='#8df4e1';c.fillRect(lx-2,ly-2,4,4);
+  }
   if(construction){const label=p(x,y,1.32);c.fillStyle='#ffc274';c.font='600 11px system-ui';c.textAlign='center';c.fillText(Math.floor(b.progress*100)+'%',...label)}
  }
  return hit;
