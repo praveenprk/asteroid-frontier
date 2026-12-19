@@ -28,28 +28,29 @@ export function colonyLayout(industry,site){
  }
  return blocks;
 }
-export function colonyProjection(blocks,w,h,zoom=1){
+export function colonyProjection(blocks,w,h,zoom=1,camera={}){
  const minX=Math.min(-4,...blocks.map(b=>b.x-.9)),maxX=Math.max(4,...blocks.map(b=>b.x+.9)),minY=Math.min(-4,...blocks.map(b=>b.y-.9)),maxY=Math.max(4,...blocks.map(b=>b.y+.9));
  const corners=[[minX,minY],[minX,maxY],[maxX,minY],[maxX,maxY]];
- const xs=corners.map(([x,y])=>x-y),ys=corners.map(([x,y])=>(x+y)*.48);
+ const turn=((camera.turn??0)%4+4)%4;const rotate=(x,y)=>[[x,y],[-y,x],[-x,-y],[y,-x]][turn];const rotated=corners.map(([x,y])=>rotate(x,y));
+ const xs=rotated.map(([x,y])=>x-y),ys=rotated.map(([x,y])=>(x+y)*.48);
  const scale=Math.max(8,Math.min(w*.88/(Math.max(...xs)-Math.min(...xs)),h*.73/(Math.max(...ys)-Math.min(...ys)+2)))*zoom;
  const cx=w*.5-(Math.min(...xs)+Math.max(...xs))*scale/2,cy=h*.53-(Math.min(...ys)+Math.max(...ys))*scale/2;
- return {scale,minX,maxX,minY,maxY,point:(x,y,z=0)=>[cx+(x-y)*scale,cy+(x+y)*scale*.48-z*scale]};
+ return {scale,minX,maxX,minY,maxY,point:(x,y,z=0)=>{const [u,v]=rotate(x,y);return [cx+(u-v)*scale+(camera.panX??0),cy+(u+v)*scale*.48-z*scale+(camera.panY??0)]}};
 }
 function polygon(c,points,fill,stroke){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke()}}
 function box(c,p,x,y,z,a,b,height,colors){
  const A=p(x,y,z),B=p(x+a,y,z),C=p(x+a,y+b,z),D=p(x,y+b,z),E=p(x,y,z+height),F=p(x+a,y,z+height),G=p(x+a,y+b,z+height),H=p(x,y+b,z+height);
- polygon(c,[B,C,G,F],colors[1],'#142733');polygon(c,[D,C,G,H],colors[2],'#142733');polygon(c,[E,F,G,H],colors[0],'#9fb6be55');
+ const faces=[[A,B,F,E],[B,C,G,F],[C,D,H,G],[D,A,E,H]],center=(A[1]+C[1])/2;for(const [i,face] of faces.entries())if((face[0][1]+face[1][1])/2>center)polygon(c,face,colors[1+i%2],'#142733');polygon(c,[E,F,G,H],colors[0],'#9fb6be55');
 }
 function cylinder(c,p,x,y,z,r,h,colors){
  const ring=(Z)=>Array.from({length:24},(_,i)=>p(x+Math.cos(i*Math.PI/12)*r,y+Math.sin(i*Math.PI/12)*r,Z));
  const top=ring(z+h),bottom=ring(z);
- for(let i=0;i<24;i++)if(Math.sin(i*Math.PI/12)+Math.cos(i*Math.PI/12)>-.2)polygon(c,[bottom[i],bottom[(i+1)%24],top[(i+1)%24],top[i]],i<8?colors[1]:colors[2]);
+ for(let i=0;i<24;i++)if((bottom[i][1]+bottom[(i+1)%24][1])/2>p(x,y,z)[1])polygon(c,[bottom[i],bottom[(i+1)%24],top[(i+1)%24],top[i]],i<8?colors[1]:colors[2]);
  polygon(c,top,colors[0],'#a9bbc477');
 }
 const steel=['#a5b5bb','#425768','#657e89'],dark=['#516d7b','#223747','#344d5d'],gold=['#d8bc89','#725f45','#a38b62'],glass=['#71acbb','#234e64','#38778a'],light=['#c9d1cf','#596c76','#82959a'];
-export function renderColony(c,w,h,blocks,{zoom=1,selected='',time=0,workers=0,droids=0,region='kepler'}={}){
- const P=colonyProjection(blocks,w,h,zoom),p=P.point,s=P.scale;
+export function renderColony(c,w,h,blocks,{zoom=1,selected='',time=0,workers=0,droids=0,region='kepler',camera={}}={}){
+ const P=colonyProjection(blocks,w,h,zoom,camera),p=P.point,s=P.scale;
  const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#172c40');bg.addColorStop(1,'#050a15');c.fillStyle=bg;c.fillRect(0,0,w,h);
  for(let i=0;i<180;i++){const x=((i*7919)%10007)/10007*w,y=((i*3571)%9973)/9973*h;c.fillStyle=i%11===0?'#dae8f5':'#8199af66';c.fillRect(x,y,i%11===0?1.5:1,i%11===0?1.5:1)}
  // A distant, stylised planetary limb. Pure rendering; no world-state changes.
@@ -66,7 +67,7 @@ export function renderColony(c,w,h,blocks,{zoom=1,selected='',time=0,workers=0,d
  for(let x=Math.ceil(P.minX);x<P.maxX;x++){polygon(c,[p(x,P.minY),p(x+.014,P.minY),p(x+.014,P.maxY),p(x,P.maxY)],'#66809133')}
  for(let y=Math.ceil(P.minY);y<P.maxY;y++){polygon(c,[p(P.minX,y),p(P.maxX,y),p(P.maxX,y+.014),p(P.minX,y+.014)],'#66809133')}
  const hit=[];
- for(const b of [...blocks].sort((a,b)=>a.x+a.y-b.x-b.y)){
+ for(const b of [...blocks].sort((a,b)=>p(a.x,a.y)[1]-p(b.x,b.y)[1])){
   const {x,y,kind}=b,construction=b.progress<1;
   box(c,p,x-.68,y-.68,0,1.36,1.36,.1,b.id===selected?glass:dark);
   const z=.1, height=construction?Math.max(.08,b.progress):1;
