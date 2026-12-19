@@ -13,7 +13,7 @@ export function colonyLayout(industry,site){
   const row=Math.floor(i/5),col=i%5;
   const remaining=site?f.remaining:f.construction?.remaining;
   const fraction=site?progress(remaining,MODULES[kind]?.seconds??30):f.construction?(f.construction.phase==='outbound'?0:f.construction.phase==='return'?1:progress(remaining,24)):1;
-  add(kind,f.id,-3+col*1.5,1.7+row*1.55,fraction,!!f.job,remaining);
+  add(kind,f.id,-3+col*1.5,1.7+row*1.55,fraction,!!f.job||(kind==="shipyard"&&!!site?.local?.shipJob&&f===facilities.find(m=>m.kind==="shipyard"&&!m.remaining)),remaining);
  }
  if(site){
   for(const [key,kind,spec,x] of [['habitats','habitat',HABITAT,-2.9],['support','support',SUPPORT,2.9]])
@@ -49,7 +49,11 @@ function cylinder(c,p,x,y,z,r,h,colors){
  polygon(c,top,colors[0],'#a9bbc477');
 }
 const steel=['#a5b5bb','#425768','#657e89'],dark=['#516d7b','#223747','#344d5d'],gold=['#d8bc89','#725f45','#a38b62'],glass=['#71acbb','#234e64','#38778a'],light=['#c9d1cf','#596c76','#82959a'];
-export function renderColony(c,w,h,blocks,{zoom=1,selected='',time=0,workers=0,droids=0,region='kepler',camera={}}={}){
+export function colonyTraffic(ships,siteId,region){
+ const port=siteId||null;
+ return ships.filter(v=>v.phase==='return'&&(v.legSite??null)===port&&v.legTo===region&&v.cargo>0).map(v=>({id:v.id,cargo:v.cargo,fraction:1-clamp(v.remaining/Math.max(.001,v.legDuration??v.remaining))})).slice(0,12);
+}
+export function renderColony(c,w,h,blocks,{zoom=1,selected='',time=0,workers=0,droids=0,region='kepler',camera={},traffic=[]}={}){
  const P=colonyProjection(blocks,w,h,zoom,camera),p=P.point,s=P.scale;
  const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#172c40');bg.addColorStop(1,'#050a15');c.fillStyle=bg;c.fillRect(0,0,w,h);
  for(let i=0;i<180;i++){const x=((i*7919)%10007)/10007*w,y=((i*3571)%9973)/9973*h;c.fillStyle=i%11===0?'#dae8f5':'#8199af66';c.fillRect(x,y,i%11===0?1.5:1,i%11===0?1.5:1)}
@@ -77,6 +81,12 @@ export function renderColony(c,w,h,blocks,{zoom=1,selected='',time=0,workers=0,d
   const wx=side===-1?-4.9:3.7;
   box(c,p,wx,-3.8,.12,1.2,.12,.11,steel);
   for(let i=0;i<3;i++)for(let j=0;j<3;j++)box(c,p,wx+i*.39,-3.65+j*.22,.18,.35,.18,.035,['#326889','#203e59','#4a8399']);
+ }
+ // Incoming freighters reflect real loaded return legs, not generated resource traffic.
+ for(const [i,ship] of traffic.entries()){
+  const f=ship.fraction, x=P.maxX+.2+(1-f)*3,y=-.6+i*.15+(1-f)*1.5;
+  box(c,p,x-.18,y-.10,.2,.36,.2,.13,steel);box(c,p,x-.13,y-.08,.34,.26,.16,.06,glass);
+  const [sx,sy]=p(x,y,.52);c.fillStyle='#aef7e6';c.font='10px system-ui';c.textAlign='center';c.fillText('C'+ship.id+' · '+ship.cargo,sx,sy);
  }
  const hit=[];
  for(const b of [...blocks].sort((a,b)=>p(a.x,a.y)[1]-p(b.x,b.y)[1])){
@@ -122,6 +132,12 @@ export function renderColony(c,w,h,blocks,{zoom=1,selected='',time=0,workers=0,d
   }
   if(b.active&&!construction&&kind==='refinery'){
    for(let i=0;i<3;i++){const [lx,ly]=p(x+(i-1)*.34,y,.8);c.fillStyle='rgba(255,192,105,'+(.35+.30*Math.sin(time*3+i))+')';c.beginPath();c.arc(lx,ly,Math.max(2,s*.065),0,Math.PI*2);c.fill()}
+  }
+  if(b.active&&!construction&&kind==='shipyard'){
+   // Crane motion is a presentation of the real ship-construction job.
+   B(-.53,-.52,.08,.08,1.12,gold); B(-.53,-.52,.9,.07,.07,steel,1.17);
+   B(-.5+(.5+.5*Math.sin(time*1.8))*.75,-.52,.05,.05,.6,steel,.58);
+   B(-.27,-.34,.55,.68,.32,steel);
   }
   if(b.active&&!construction&&kind==='fabricator'){
    const [lx,ly]=p(x+Math.sin(time*2)*.3,y,.65);c.fillStyle='#8df4e1';c.fillRect(lx-2,ly-2,4,4);
