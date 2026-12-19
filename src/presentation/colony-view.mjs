@@ -3,7 +3,7 @@ import {constructionStatus,projectSpecs,civicPower} from '../simulation/construc
 import {MODULES} from '../simulation/local-industry.mjs';
 const clamp=n=>Math.max(0,Math.min(1,n));
 const progress=(remaining,total)=>clamp(1-(remaining||0)/Math.max(1,total));
-const names={hub:'Command hub',refinery:'Refinery',fabricator:'Fabricator',shipyard:'Shipyard',habitat:'Habitat',support:'Life support',workshop:'Construction workshop',museum:'Orbital museum',solar:'Civic solar array',commons:'Civilian commons'};
+const names={hub:'Command hub',refinery:'Refinery',fabricator:'Fabricator',shipyard:'Shipyard',habitat:'Habitat',support:'Life support',workshop:'Construction workshop',museum:'Orbital museum',solar:'Civic solar array',commons:'Civilian commons',gateway:'Earth passenger terminal'};
 export function colonyLayout(industry,site){
  const blocks=[{id:'hub',kind:'hub',name:names.hub,x:0,y:0,progress:1,active:true}];
  const add=(kind,id,x,y,p=1,active=false,eta=0)=>blocks.push({id:kind+'-'+id,kind,name:names[kind]+' '+(typeof id==='number'?id:''),x,y,progress:p,active,eta});
@@ -19,7 +19,7 @@ export function colonyLayout(industry,site){
   for(const [key,kind,spec,x] of [['habitats','habitat',HABITAT,-2.9],['support','support',SUPPORT,2.9]])
    for(const [i,m] of (site.habitation?.[key]??[]).entries())add(kind,i+1,x+(key==='habitats'?-1:1)*Math.floor(i/3)*1.5,-1.5-(i%3)*1.55,progress(m.remaining,spec.seconds),!m.remaining,m.remaining);
   const s=constructionStatus(site);
-  for(const [i,kind] of ['workshop','museum','solar','commons'].entries()){
+  for(const [i,kind] of ['workshop','museum','solar','commons','gateway'].entries()){
    if(site.civilWorks?.[kind]||s.job?.kind===kind){
     const building=s.job?.kind===kind;
     add(kind,'civil',-.8+(i%2)*1.7,-3-Math.floor(i/2)*1.65,building?progress(s.job.remaining,projectSpecs[kind].work):1,building?!!s.workers:kind==='commons'?civicPower(site).commonsOnline:true,building?s.job.remaining/Math.max(1,s.rate):0);
@@ -102,6 +102,7 @@ export function renderColony(c,w,h,blocks,{zoom=1,selected='',time=0,workers=0,d
   if(kind==='habitat'){T(-.25,-.12,.27,1.05,light);T(.27,.12,.23,.84,light);T(-.25,-.12,.25,.08,glass,.8*height+z);T(.27,.12,.22,.08,glass,.63*height+z)}
   if(kind==='support'){B(-.54,-.4,1.08,.8,.26,glass);for(let i=-1;i<=1;i++)T(i*.32,0,.14,.68,light)}
   if(kind==='workshop'){B(-.55,-.48,1.1,.96,.43,gold);B(-.4,-.30,.8,.6,.18,dark,.43*height+z);B(.25,-.38,.14,.76,.25,steel,.43*height+z)}
+  if(kind==='gateway'){B(-.6,-.48,1.2,.96,.3,steel);B(-.48,-.33,.96,.66,.37,glass,.3*height+z);B(-.55,-.05,1.1,.1,.1,gold,.7*height+z);T(.38,-.28,.14,.85,light)}
   if(kind==='solar'){B(-.55,-.48,1.1,.96,.2,dark);for(let i=0;i<3;i++)for(let j=0;j<2;j++)B(-.51+i*.34,-.37+j*.37,.29,.32,.12,glass,.36*height+z)}
   if(kind==='commons'){B(-.58,-.5,1.16,1,.16,dark);T(0,0,.43,.45,glass);T(0,0,.28,.09,['#75b99b','#31594a','#4d8068'],.45*height+z)}
   if(kind==='museum'){B(-.58,-.48,1.16,.96,.25,light);B(-.5,-.36,1,.72,.43,light,.25*height+z);T(0,0,.41,.38,glass,.68*height+z);B(-.52,.34,1.04,.12,.12,gold)}
