@@ -29,7 +29,7 @@ export function colonyLayout(industry,site){
  return blocks;
 }
 export function colonyProjection(blocks,w,h,zoom=1,camera={}){
- const minX=Math.min(-4,...blocks.map(b=>b.x-.9)),maxX=Math.max(4,...blocks.map(b=>b.x+.9)),minY=Math.min(-4,...blocks.map(b=>b.y-.9)),maxY=Math.max(4,...blocks.map(b=>b.y+.9));
+ const minX=Math.min(-5,...blocks.map(b=>b.x-.9)),maxX=Math.max(5,...blocks.map(b=>b.x+.9)),minY=Math.min(-4.5,...blocks.map(b=>b.y-.9)),maxY=Math.max(4,...blocks.map(b=>b.y+.9));
  const corners=[[minX,minY],[minX,maxY],[maxX,minY],[maxX,maxY]];
  const turn=((camera.turn??0)%4+4)%4;const rotate=(x,y)=>[[x,y],[-y,x],[-x,-y],[y,-x]][turn];const rotated=corners.map(([x,y])=>rotate(x,y));
  const xs=rotated.map(([x,y])=>x-y),ys=rotated.map(([x,y])=>(x+y)*.48);
@@ -66,6 +66,18 @@ export function renderColony(c,w,h,blocks,{zoom=1,selected='',time=0,workers=0,d
  box(c,p,deck[0],deck[1],-.25,deck[2],deck[3],.25,['#263b47','#13232e','#1e303b']);
  for(let x=Math.ceil(P.minX);x<P.maxX;x++){polygon(c,[p(x,P.minY),p(x+.014,P.minY),p(x+.014,P.maxY),p(x,P.maxY)],'#66809133')}
  for(let y=Math.ceil(P.minY);y<P.maxY;y++){polygon(c,[p(P.minX,y),p(P.maxX,y),p(P.maxX,y+.014),p(P.minX,y+.014)],'#66809133')}
+ // Pressurised service corridors are a schematic architectural layer, not resource pipes.
+ for(const b of blocks){if(b.kind==='hub')continue;const x=b.x,y=b.y;box(c,p,Math.min(0,x),-.09,.025,Math.abs(x),.18,.045,dark);box(c,p,x-.09,Math.min(0,y),.025,.18,Math.abs(y),.045,dark)}
+ // Exterior docking fingers, structural ribs and decorative photovoltaic wings.
+ for(const side of [-1,1]){
+  const x=side===-1?-4.7:4.0;
+  box(c,p,x,-.35,0,.7,.7,.22,steel);
+  box(c,p,x+.1,-.24,.22,.5,.48,.07,glass);
+  for(let i=0;i<4;i++)box(c,p,x+i*.17,-.27,.31,.035,.54,.025,gold);
+  const wx=side===-1?-4.9:3.7;
+  box(c,p,wx,-3.8,.12,1.2,.12,.11,steel);
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)box(c,p,wx+i*.39,-3.65+j*.22,.18,.35,.18,.035,['#326889','#203e59','#4a8399']);
+ }
  const hit=[];
  for(const b of [...blocks].sort((a,b)=>p(a.x,a.y)[1]-p(b.x,b.y)[1])){
   const {x,y,kind}=b,construction=b.progress<1;
@@ -81,6 +93,11 @@ export function renderColony(c,w,h,blocks,{zoom=1,selected='',time=0,workers=0,d
   if(kind==='support'){B(-.54,-.4,1.08,.8,.26,glass);for(let i=-1;i<=1;i++)T(i*.32,0,.14,.68,light)}
   if(kind==='workshop'){B(-.55,-.48,1.1,.96,.43,gold);B(-.4,-.30,.8,.6,.18,dark,.43*height+z);B(.25,-.38,.14,.76,.25,steel,.43*height+z)}
   if(kind==='museum'){B(-.58,-.48,1.16,.96,.25,light);B(-.5,-.36,1,.72,.43,light,.25*height+z);T(0,0,.41,.38,glass,.68*height+z);B(-.52,.34,1.04,.12,.12,gold)}
+  if(!construction){
+   // Raised hatches, surface ribs and illuminated service panels.
+   for(let i=0;i<3;i++)box(c,p,x-.49+i*.34,y+.45,.13,.18,.09,.035,light);
+   if(kind==='habitat'||kind==='museum'||kind==='hub')for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const [wx,wy]=p(x+Math.cos(a)*.45,y+Math.sin(a)*.45,.39);c.fillStyle='#b9e5e7';c.fillRect(wx-2,wy-1,4,2)}
+  }
   const [sx,sy]=p(x,y,0),top=p(x,y,1.4)[1];
   hit.push({id:b.id,x:sx-s*.8,y:top,w:s*1.6,h:sy-top+s*.65});
   if(b.active){const [lx,ly]=p(x+.4,y+.4,.2);c.fillStyle='#6effd6';c.beginPath();c.arc(lx,ly,Math.max(2,s*.035),0,Math.PI*2);c.fill()}
