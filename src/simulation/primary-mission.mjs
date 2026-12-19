@@ -2,8 +2,17 @@ import {SECTORS} from './expeditions.mjs';
 // Primary ship is never duplicated. During a recovery mission its local simulation is suspended.
 export function newPrimaryMission(){return {commissioned:false,sector:null,phase:'idle',remaining:0,work:0}}
 export function commissionPrimary(s){if(s.commissioned)return false;s.commissioned=true;return true}
+// Personal transit is independent of the destination's mining reserve.
+export function primaryTravelReason(s,p,fleet,sector){
+ if(!s.commissioned)return 'Commission the primary mothership first';
+ if(s.phase!=='idle')return 'Return to Kepler before starting another trip';
+ if(!Object.hasOwn(SECTORS,sector))return 'Select a valid destination';
+ if(p.cargo>=p.cap)return 'Unload cargo before departure';
+ if(fleet.some(d=>d.cargo!==0))return 'Wait for drones to unload';
+ return '';
+}
 export function launchPrimary(s,p,fleet,sector,expeditions){
- if(!s.commissioned||s.phase!=='idle'||!Object.hasOwn(SECTORS,sector)||!expeditions.deposits[sector]||p.cargo>=p.cap||fleet.some(d=>d.cargo!==0))return false;
+ if(primaryTravelReason(s,p,fleet,sector))return false;
  s.sector=sector;s.phase='outbound';s.remaining=SECTORS[sector].travel;s.work=0;
  for(const d of fleet){d.target=null;d.slot=null;d.state='IDLE';d.x=p.x;d.y=p.y;d.clock=0}
  return true;
@@ -23,3 +32,4 @@ export function advancePrimary(s,p,fleet,expeditions,dt,engine=0){
  s.phase='idle';s.sector=null;s.work=0;return 'Returned to Kepler — cargo aboard';
 }
 export function validPrimary(s){return !!s&&typeof s.commissioned==='boolean'&&['idle','outbound','mining','return'].includes(s.phase)&&Number.isFinite(s.work)&&s.work>=0&&s.work<1&&Number.isFinite(s.remaining)&&(s.phase==='idle'?s.sector===null&&s.remaining===0&&s.work===0:s.commissioned&&Object.hasOwn(SECTORS,s.sector)&&(s.phase==='mining'?s.remaining===0:s.remaining>0&&s.remaining<=SECTORS[s.sector].travel))}
+
