@@ -1,6 +1,6 @@
 {
-  "version": "0.3.53",
-  "title": "Cinematic colony and compact checkpoints",
+  "version": "0.3.54",
+  "title": "Performance and checkpoint recovery",
   "saveSchema": 1,
   "notes": "./updates.html",
   "guide": "./guide.html"
