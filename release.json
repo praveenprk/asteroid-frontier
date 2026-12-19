@@ -1,6 +1,6 @@
 {
-  "version": "0.3.54",
-  "title": "Performance and checkpoint recovery",
+  "version": "0.3.55",
+  "title": "Colony camera",
   "saveSchema": 1,
   "notes": "./updates.html",
   "guide": "./guide.html"

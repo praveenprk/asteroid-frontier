@@ -13,3 +13,4 @@ test('colony displays actual station assets and construction, without mutating s
  const p=colonyProjection(layout,800,600);assert.ok(p.scale>0);assert.equal(p.point(0,0).length,2);
  assert.equal(pickColony([{id:'a',x:0,y:0,w:10,h:10}],5,5),'a');
 });
+test('camera rotates, pans and preserves world position',()=>{const points=Array.from({length:4},(_,turn)=>colonyProjection([],800,600,1,{turn}).point(2,0));assert.equal(new Set(points.map(String)).size,4);const a=colonyProjection([],800,600).point(0,0),b=colonyProjection([],800,600,1,{panX:30,panY:-20}).point(0,0);assert.deepEqual(b,[a[0]+30,a[1]-20])});
