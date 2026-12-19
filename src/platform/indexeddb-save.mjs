@@ -27,7 +27,7 @@ export function readCheckpoint(db, key = 'current') {
 }
 
 // Compare revision inside a write transaction; stale tabs cannot overwrite progress.
-export async function writeCheckpoint(db, snapshot, expectedRevision) {
+export async function writeCheckpoint(db, snapshot, expectedRevision, onBytes=()=>{}) {
   const encoded=await encodeCheckpoint(snapshot);
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite');
@@ -35,7 +35,7 @@ export async function writeCheckpoint(db, snapshot, expectedRevision) {
     const request = store.get('current');
     let conflict = false;
     tx.onabort = () => reject(conflict ? new Error('Save conflict: another tab changed this world') : tx.error ?? new Error('Save aborted'));
-    tx.oncomplete = () => resolve(expectedRevision + 1);
+    tx.oncomplete = () => {resolve(expectedRevision + 1);onBytes(encoded.bytes)};
     request.onsuccess = () => {
       const current = request.result;
       if ((current?.revision ?? 0) !== expectedRevision) {
