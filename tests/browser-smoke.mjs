@@ -14,14 +14,14 @@ try{
  await page.locator('#miningPolicy').selectOption('silicate');await page.waitForFunction(()=>document.getElementById('resourceScan').textContent.includes('Silicate'));await page.keyboard.press('x');await page.locator('#expeditionPanel').waitFor({state:'visible'});
  await page.locator('#expeditionTarget').selectOption('trojans');
  assert.match(await page.locator('#expeditionSector').innerText(),/ore remaining/);
- await page.locator('#startMiningMission').waitFor();assert.equal(await page.locator('#advancedExpeditions').getAttribute('open'),null);
+ await page.locator('#startMiningMission').waitFor();assert.equal(await page.locator('#alphaLaunch').isDisabled(),true);assert.match(await page.locator('#alphaStatus').innerText(),/Earth–Moon gateway/);assert.equal(await page.locator('#advancedExpeditions').getAttribute('open'),null);
  await page.locator('#expeditionClose').click();
  await page.locator('#colonyToggle').click();
  await page.locator('#colonyCanvas').waitFor({state:'visible'});
- assert.equal(await page.locator('#colonyStation').inputValue(),'0');
+ assert.equal(await page.locator('#colonyStation').inputValue(),'0');await page.locator('#colonyRotate').click();await page.locator('#colonyZoomIn').click();await page.locator('#colonyReset').click();
  await page.locator('#colonyBuild').click();await page.locator('#colonyBuildRows').getByRole('button',{name:/Refinery/}).waitFor();
  await page.locator('#colonyBuildClose').click();await page.locator('#colonyExit').click();
- await page.locator('#colonyView').waitFor({state:'hidden'});
+ await page.locator('#colonyView').waitFor({state:'hidden'});await page.locator('#perfToggle').click();await page.locator('#perfHUD').waitFor({state:'visible'});await page.waitForFunction(()=>document.getElementById('perfHUD').textContent.includes('Simulation'));await page.locator('#perfToggle').click();
  await page.keyboard.press('n');await page.locator('#networkPanel').waitFor({state:'visible'});
  await page.locator('#commandOverview').getByRole('heading',{name:'Station status'}).waitFor();
  await page.locator('#commandOverview').getByRole('button',{name:'Manage stations'}).click();
@@ -38,7 +38,7 @@ try{
  await page.locator('#eventClose').click();
  await page.locator('#checkUpdate').click();await page.waitForFunction(()=>document.getElementById('releaseStatus').textContent==='Up to date');
  await page.waitForFunction(()=>document.getElementById('saveIndicator').textContent.startsWith('Saved'));
- await page.reload();await page.locator('#resume').waitFor({state:'visible'});await page.locator('#resume').click();await page.locator('#intro').waitFor({state:'hidden'});
+ await page.reload();await page.locator('#resume').waitFor({state:'visible'});await page.locator('#importFile').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{')});await page.waitForFunction(()=>document.getElementById('saveStatus').textContent.includes('Import failed'));await page.locator('#resume').click();await page.locator('#intro').waitFor({state:'hidden'});
  assert.equal(await page.locator('#miningPolicy').inputValue(),'silicate');assert.deepEqual(errors,[]);
  console.log(name+' browser smoke passed');
 }finally{await browser.close()}
