@@ -24,6 +24,23 @@ docs/
 
 This is a proposed layout, not a claim that these modules exist.
 
+## Implemented presentation layer (v0.4.0)
+
+| Module | Responsibility |
+| --- | --- |
+| `src/presentation/world3d/world-view.mjs` | Reads live state each frame and builds instance batches, effects, labels. Owns camera smoothing only; never writes simulation data. |
+| `src/presentation/world3d/renderer.mjs` | WebGL 2 passes: shadow map, sky, instanced hulls and rocks, additive sprites, bloom, tone mapping. Four quality tiers. |
+| `src/presentation/world3d/meshes.mjs`, `palettes.mjs`, `camera.mjs`, `shaders.mjs` | Procedural geometry, per-region skies, pure camera maths, GLSL. No asset files except the UI font. |
+| `src/presentation/radar.mjs`, `ui.css` | Radar scope and all styling. |
+| `src/platform/ambient-score.mjs` | Generative music on the existing audio context. |
+| `src/simulation/resonance.mjs` | Timing layer on player mining. Transient, not saved. Bounded by deposit and free hold. |
+| `src/simulation/contracts.mjs` | Seeded supply orders. Saved as optional `contracts`. |
+| `src/simulation/discoveries.mjs` | Fixed list of sites with derived positions. Saved as optional `discoveries.found` (stable IDs). |
+
+The simulation still ticks at 30 Hz. The frame loop interpolates between the last two poses. Cosmetic randomness uses `Math.random`, so drawing never advances the saved seed. Auto quality only steps down, and drops to the classic Canvas view if the lowest tier is still too slow. A lost WebGL context also falls back to Classic.
+
+Checkpoint additions in v0.4.0 are optional fields within schema 1; missing fields get defaults and invalid ones reject the load without writing. Before the first write to a world without `discoveries`, the stored checkpoint is copied once to the IndexedDB key `before-0.4.0` and never replaced.
+
 ## Boundaries
 Strict TypeScript initially. Kernel must run headlessly without browser, rendering, storage, wall clock or network dependencies. Use explicit stable IDs, plain data, numeric units, explicit ownership, command queues and snapshots. Fixed simulation timestep with bounded catch-up; rendering interpolates read-only snapshots. Separate simulation randomness from cosmetic randomness. Document ordering and numeric rounding; floating-point reproducibility across C++/JS is not assumed. Avoid JS-specific object semantics in core contracts. C++/WASM port should preserve behavioral contracts and golden test vectors, not blindly translate syntax.
 

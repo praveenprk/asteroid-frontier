@@ -21,7 +21,7 @@ try{
  assert.equal(await page.locator('#colonyStation').inputValue(),'0');await page.locator('#colonyRotate').click();await page.locator('#colonyZoomIn').click();await page.locator('#colonyReset').click();
  await page.locator('#colonyBuild').click();await page.locator('#colonyBuildRows').getByRole('button',{name:/Refinery/}).waitFor();
  await page.locator('#colonyBuildClose').click();await page.locator('#colonyExit').click();
- await page.locator('#colonyView').waitFor({state:'hidden'});await page.locator('#perfToggle').click();await page.locator('#perfHUD').waitFor({state:'visible'});await page.waitForFunction(()=>document.getElementById('perfHUD').textContent.includes('Simulation'));await page.locator('#perfToggle').click();
+ await page.locator('#colonyView').waitFor({state:'hidden'});await page.locator('#systems summary').click();await page.locator('#perfToggle').click();await page.locator('#perfHUD').waitFor({state:'visible'});await page.waitForFunction(()=>document.getElementById('perfHUD').textContent.includes('Simulation'));await page.locator('#perfToggle').click();
  await page.keyboard.press('n');await page.locator('#networkPanel').waitFor({state:'visible'});
  await page.locator('#commandOverview').getByRole('heading',{name:'Station status'}).waitFor();
  await page.locator('#commandOverview').getByRole('button',{name:'Manage stations'}).click();
@@ -36,6 +36,9 @@ try{
  await page.locator('#networkClose').click();
  await page.keyboard.press('l');await page.locator('#eventPanel').waitFor({state:'visible'});
  await page.locator('#eventClose').click();
+ await page.keyboard.press('j');await page.locator('#archivePanel').waitFor({state:'visible'});assert.match(await page.locator('#archiveSummary').innerText(),/of 20 sites/);await page.locator('#archiveClose').click();
+ await page.keyboard.press('q');await page.waitForFunction(()=>document.getElementById('scanStatus').textContent.startsWith('Scanner'));
+ await page.keyboard.down('w');await page.waitForFunction(()=>/dock at Station Kepler/i.test(document.getElementById('hint').textContent));await page.keyboard.press('e');await page.keyboard.up('w');await page.locator('#dock').waitFor({state:'visible'});await page.locator('[data-dock-tab="contracts"]').click();await page.locator('#contractStatus').waitFor({state:'visible'});await page.waitForTimeout(500);await page.locator('#undock').click();await page.locator('#dock').waitFor({state:'hidden'});
  await page.locator('#checkUpdate').click();await page.waitForFunction(()=>document.getElementById('releaseStatus').textContent==='Up to date');
  await page.waitForFunction(()=>document.getElementById('saveIndicator').textContent.startsWith('Saved'));
  await page.reload();await page.locator('#resume').waitFor({state:'visible'});await page.locator('#importFile').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{')});await page.waitForFunction(()=>document.getElementById('saveStatus').textContent.includes('Import failed'));await page.locator('#resume').click();await page.locator('#intro').waitFor({state:'hidden'});

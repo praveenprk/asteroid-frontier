@@ -26,6 +26,17 @@ export function readCheckpoint(db, key = 'current') {
   });
 }
 
+// Copy the stored checkpoint to a named slot exactly once; an existing copy is never replaced.
+export function preserveCheckpoint(db, key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite'), store = tx.objectStore(STORE), existing = store.get(key), current = store.get('current');
+    let copied = false;
+    current.onsuccess = () => {if(existing.result === undefined && current.result !== undefined){store.put(current.result, key);copied = true}};
+    tx.oncomplete = () => resolve(copied);
+    tx.onabort = () => reject(tx.error ?? new Error('Backup aborted'));
+  });
+}
+
 // Compare revision inside a write transaction; stale tabs cannot overwrite progress.
 export async function writeCheckpoint(db, snapshot, expectedRevision, onBytes=()=>{}) {
   const encoded=await encodeCheckpoint(snapshot);

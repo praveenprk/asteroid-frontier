@@ -16,14 +16,23 @@ export class MachineAudio {
     } catch {return false;}
   }
   setMuted(value){this.muted=value;if(this.master)this.master.gain.setTargetAtTime(value?0:0.55,this.context.currentTime,.03);}
-  cue(freq,duration=.15,volume=.045){
+  cue(freq,duration=.15,volume=.045,glide=.65){
     if(!this.context||this.context.state!=='running'||this.muted)return;
     const c=this.context,t=c.currentTime,o=c.createOscillator(),g=c.createGain();
-    o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.65,t+duration);
+    o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*glide,t+duration);
     g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
     o.connect(g);g.connect(this.master);o.start();o.stop(t+duration);
     o.onended=()=>{o.disconnect();g.disconnect();};
   }
+  // Filtered noise for impacts and fractures.
+  burst({from=1800,to=90,duration=.6,volume=.2}={}){
+    if(!this.context||this.context.state!=='running'||this.muted)return;
+    const c=this.context,t=c.currentTime,n=Math.ceil(c.sampleRate*duration),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+duration);g.gain.value=volume;
+    s.connect(f);f.connect(g);g.connect(this.master);s.start();s.onended=()=>{for(const x of [s,f,g])x.disconnect()};
+  }
+  arpeggio(notes,gap=.09,volume=.04){notes.forEach((f,i)=>setTimeout(()=>this.cue(f,.7,volume,.997),i*gap*1000))}
   update(sources){
     if(!this.context||this.context.state!=='running')return;
     const c=this.context,t=c.currentTime,active=new Set();
